@@ -18,5 +18,5 @@ source(file.path(projekt, "R/grafiken.R"), encoding = "UTF-8")
 
 stationen <- lies_stationen(file.path(projekt, "daten/manuell/stationen.csv"))
 tage <- suppressMessages(
-  lies_alle_stationen(stationen, file.path(projekt, "daten/roh/meteoschweiz"),
+  lies_alle_stationen(stationen, file.path(projekt, "daten/roh"),
                       parameter))

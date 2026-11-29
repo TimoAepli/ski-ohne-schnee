@@ -24,7 +24,7 @@ stationen <- NULL
 tage <- NULL
 tryCatch({
   stationen <- lies_stationen("daten/manuell/stationen.csv")
-  tage <- lies_alle_stationen(stationen, "daten/roh/meteoschweiz", parameter)
+  tage <- lies_alle_stationen(stationen, "daten/roh", parameter)
 }, error = function(e) {
   ladefehler <<- conditionMessage(e)
 })
@@ -34,8 +34,8 @@ tryCatch({
 if (is.null(ladefehler)) {
   stationsauswahl <- setNames(
     stationen$station_id,
-    paste0(stationen$station_name, " (", stationen$station_id, ", ",
-           stationen$hoehe_station_m, " m)"))
+    stationstitel(stationen$station_name, stationen$station_id,
+                  stationen$hoehe_station_m))
   # Zeitraum für den Schieberegler: vom ersten Jahr mit Messwert bis heute
   jahre_mit_wert <- as.integer(format(tage$datum[!is.na(tage$hs_cm)], "%Y"))
   erstes_jahr <- min(jahre_mit_wert)
@@ -101,8 +101,7 @@ server <- function(input, output, session) {
   # Name der gewählten Station für die Überschriften
   stationsname <- reactive({
     zeile <- stationen[stationen$station_id == input$station, ]
-    paste0(zeile$station_name, " (", zeile$station_id, ", ",
-           zeile$hoehe_station_m, " m ü. M.)")
+    stationstitel(zeile$station_name, zeile$station_id, zeile$hoehe_station_m)
   })
 
   output$grafik_schneehoehe <- renderPlot({
@@ -131,7 +130,8 @@ server <- function(input, output, session) {
     # Ohne Lücken wäre die Grafik leer; dann lieber eine klare Meldung
     validate(need(any(daten$tage_ohne_messwert > 0),
                   "Keine fehlenden Tage im gewählten Zeitraum."))
-    zeichne_datenluecken(daten, paste("Tage ohne Messwert,", stationsname()))
+    zeichne_datenluecken(daten, paste("Tage ohne Messwert,", stationsname()),
+                         stationen$quelle[stationen$station_id == input$station])
   })
 
   output$tabelle_luecken <- renderTable({

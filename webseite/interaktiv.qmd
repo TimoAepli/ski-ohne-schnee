@@ -21,8 +21,8 @@ ojs_define(
     select(station_id, datum, jahr, hs_cm),
   stationsinfo = stationen |>
     transmute(station_id,
-              name = paste0(station_name, " (", station_id, ", ",
-                            hoehe_station_m, " m ü. M.)")),
+              name = stationstitel(station_name, station_id, hoehe_station_m),
+              quelle = paste0("Quelle: ", quelle)),
   schwelle = parameter$schwellenwert_cm
 )
 ```
@@ -82,6 +82,6 @@ von > bis
             ": " + (d.hs_cm === null ? "kein Messwert" : d.hs_cm + " cm")
         }))
       ],
-      caption: "Quelle: MeteoSchweiz"
+      caption: stationen.find(s => s.station_id === station).quelle
     })
 ```
