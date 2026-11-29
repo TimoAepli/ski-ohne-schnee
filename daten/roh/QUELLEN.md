@@ -51,3 +51,36 @@ in `stationen.csv`), bleiben aber als Beleg für die Datenlücke 1981 bis 1997.
 - Fehlende Werte sind leere Felder
 - Schneehöhe: Spalte `hto000d0` («Schneehöhe; Morgenmessung von 6 UTC»),
   Einheit cm
+
+## SLF (WSL-Institut für Schnee- und Lawinenforschung)
+
+Tägliche Schneehöhen von SLF-Messfeldern, eine Datei pro Station. Die
+Dateien hat uns das Team am 29.11.2026 übergeben; sie sind unverändert
+(nur das Präfix des Uploads im Dateinamen entfernt, Inhalt Byte für Byte
+gleich).
+
+**Offen:** Bezugsadresse, Bezugsdatum beim SLF, Lizenz und verlangte
+Quellenangabe. Bis zur Klärung steht in den Grafiken «Quelle: SLF».
+
+| Datei | Station | Erster Tag | Letzter Tag |
+|-------|---------|------------|-------------|
+| slf/3BR0_Braunwald_1953.csv | Braunwald | 30.10.1953 | 22.11.2026 |
+| slf/3FB0_Flumserberg_1952.csv | Flumserberg | 01.11.1952 | 21.11.2026 |
+| slf/5AR0_Arosa_1953.csv | Arosa | 01.10.1953 | 22.11.2026 |
+| slf/5SE0_Sedrun_1967.csv | Sedrun | 29.10.1967 | 22.11.2026 |
+| slf/7DI0_Bernina_Diavolezza_1945.csv | Bernina Diavolezza | 01.11.1945 | 22.11.2026 |
+
+### Format (gemäss Spaltenbeschreibung «Measurands» des SLF)
+
+| Spalte | Beschreibung | Einheit |
+|--------|--------------|---------|
+| station_code | Code used for measurement station | |
+| measure_date | timestamp of measurement in UTC | |
+| hyear | hydrological year [as string/symbol] | |
+| HS | height of snowpack, total thickness of snowpack, instantaneous | cm |
+| HN_1D | height of new snow during the last 24 hours | cm |
+| HNW_1D | water equivalent of new snow during the last 24h hours | mm |
+
+- Trennzeichen Komma, Dezimalpunkt; Zeitstempel `yyyy-mm-dd 06:00:00+00:00`
+- Fehlende Werte sind leere Felder; Sommertage fehlen meist ganz
+- `HNW_1D` fehlt in der Datei von Bernina Diavolezza
