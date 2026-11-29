@@ -106,3 +106,55 @@ test_that("Text statt Zahl in der Schneehöhe führt zu Fehler", {
   expect_error(lies_station_meteoschweiz("TST", ordner, parameter),
                "keine Zahl")
 })
+
+# --- SLF ---------------------------------------------------------------------
+
+# Schreibt eine kleine künstliche SLF-Datei im Format der Originale
+schreibe_slf_testdatei <- function(ordner, station, zeilen,
+                                   kopf = "station_code,measure_date,hyear,HS,HN_1D,HNW_1D") {
+  pfad <- file.path(ordner, paste0(station, "_Test_1970.csv"))
+  writeLines(c(kopf, zeilen), pfad)
+  pfad
+}
+
+test_that("SLF-Datei: Tagesformat, Quelle SLF, leere Schneehöhe wird NA", {
+  ordner <- neuer_testordner()
+  schreibe_slf_testdatei(ordner, "9TS0", c(
+    "9TS0,1970-12-01 06:00:00+00:00,1971,30.0,0.0,",
+    "9TS0,1970-12-02 06:00:00+00:00,1971,,0.0,",
+    "9TS0,1970-12-03 06:00:00+00:00,1971,0.0,0.0,"))
+  tage <- lies_station_slf("9TS0", ordner, parameter)
+  expect_equal(names(tage), c("station_id", "datum", "hs_cm", "quelle"))
+  expect_equal(tage$datum, as.Date(c("1970-12-01", "1970-12-02", "1970-12-03")))
+  expect_equal(tage$hs_cm, c(30, NA, 0))
+  expect_true(all(tage$quelle == "SLF"))
+})
+
+test_that("SLF-Datei: Tage ohne Zeile (z. B. Sommer) werden NA", {
+  ordner <- neuer_testordner()
+  schreibe_slf_testdatei(ordner, "9TS0", c(
+    "9TS0,1970-12-01 06:00:00+00:00,1971,30.0,0.0,",
+    "9TS0,1970-12-04 06:00:00+00:00,1971,40.0,0.0,"))
+  tage <- suppressMessages(lies_station_slf("9TS0", ordner, parameter))
+  expect_equal(nrow(tage), 4)
+  expect_equal(tage$hs_cm, c(30, NA, NA, 40))
+})
+
+test_that("TC-14 SLF: fehlende Spalte HS führt zu Fehlermeldung", {
+  ordner <- neuer_testordner()
+  schreibe_slf_testdatei(ordner, "9TS0",
+                         "9TS0,1970-12-01 06:00:00+00:00,1971,0.0",
+                         kopf = "station_code,measure_date,hyear,HN_1D")
+  expect_error(lies_station_slf("9TS0", ordner, parameter), "Spalte fehlt.*HS")
+})
+
+test_that("TC-14 SLF: fehlende Datei, fremde Station, falsches Datum", {
+  ordner <- neuer_testordner()
+  expect_error(lies_station_slf("9XX0", ordner, parameter), "genau eine Datei")
+  schreibe_slf_testdatei(ordner, "9TS0",
+                         "9ZZ0,1970-12-01 06:00:00+00:00,1971,0.0,0.0,")
+  expect_error(lies_station_slf("9TS0", ordner, parameter), "andere Station")
+  schreibe_slf_testdatei(ordner, "9TS0",
+                         "9TS0,01.12.1970 06:00,1971,0.0,0.0,")
+  expect_error(lies_station_slf("9TS0", ordner, parameter), "Datum nicht lesbar")
+})

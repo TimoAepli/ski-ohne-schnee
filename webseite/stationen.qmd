@@ -21,8 +21,7 @@ Die gestrichelte Linie zeigt den Schwellenwert für einen Schneetag
 # Ausgabe: keine; schreibt Markdown und Grafiken in die Seite
 schreibe_station <- function(id) {
   zeile <- stationen[stationen$station_id == id, ]
-  name <- paste0(zeile$station_name, " (", id, ", ",
-                 zeile$hoehe_station_m, " m ü. M.)")
+  name <- stationstitel(zeile$station_name, id, zeile$hoehe_station_m)
   tage_station <- filter(tage, station_id == id)
   uebersicht <- datenuebersicht(tage_station, parameter$uebersicht_monate)
   meldungen <- pruefe_tageswerte(tage_station, parameter$pruef_obergrenze_cm,
@@ -42,7 +41,8 @@ schreibe_station <- function(id) {
 
   cat("### Datenlücken\n\n")
   if (any(uebersicht$tage_ohne_messwert > 0)) {
-    print(zeichne_datenluecken(uebersicht, paste("Tage ohne Messwert,", name)))
+    print(zeichne_datenluecken(uebersicht, paste("Tage ohne Messwert,", name),
+                               zeile$quelle))
     cat("\n\n")
   } else {
     cat("Keine fehlenden Tage zwischen Dezember und April.\n\n")

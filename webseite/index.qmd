@@ -10,7 +10,7 @@ source("_laden.R")
 
 Diese Seite zeigt die Daten und Zwischenresultate unserer IDPA
 (BM 1, GBS St. Gallen). Grundlage sind die täglichen Schneehöhen der
-MeteoSchweiz. Alle Grafiken und Tabellen werden mit denselben R-Funktionen
+MeteoSchweiz und des SLF. Alle Grafiken und Tabellen werden mit denselben R-Funktionen
 erzeugt wie in unserer Auswertung (`run_all.R`); die Seite rechnet nichts
 Eigenes.
 
@@ -37,9 +37,9 @@ unter [Stationen](stationen.qmd).
 
 ## Stand
 
-- Eingelesen und geprüft: Tageswerte der MeteoSchweiz
+- Eingelesen und geprüft: Tageswerte der MeteoSchweiz und des SLF
 - Folgt: Kennzahlen K1 bis K4 (Schneetage, Vollständigkeit, schneesichere
   Winter, 100-Tage-Regel), Trends und Wirtschaftsdaten
 
 Stand der Daten: `r format(max(tage$datum), "%d.%m.%Y")`.
-Quelle: MeteoSchweiz.
+Quellen: MeteoSchweiz, SLF.

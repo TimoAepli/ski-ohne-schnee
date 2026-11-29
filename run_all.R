@@ -19,7 +19,7 @@ for (ordner in c("daten/aufbereitet", "ausgabe/tabellen", "ausgabe/grafiken")) {
 
 # 1. Stationsliste und Tageswerte einlesen
 stationen <- lies_stationen("daten/manuell/stationen.csv")
-tage <- lies_alle_stationen(stationen, "daten/roh/meteoschweiz", parameter)
+tage <- lies_alle_stationen(stationen, "daten/roh", parameter)
 write_csv(tage, "daten/aufbereitet/tageswerte.csv", na = "")
 message("Tageswerte geschrieben: ", nrow(tage), " Zeilen")
 
@@ -39,8 +39,8 @@ write_csv(uebersicht, "ausgabe/tabellen/datenuebersicht.csv", na = "")
 # 4. Kontrollgrafik pro Station
 for (i in seq_len(nrow(stationen))) {
   id <- stationen$station_id[i]
-  titel <- paste0("Schneehöhe ", stationen$station_name[i], " (", id, ", ",
-                  stationen$hoehe_station_m[i], " m ü. M.)")
+  titel <- paste("Schneehöhe", stationstitel(stationen$station_name[i], id,
+                                             stationen$hoehe_station_m[i]))
   grafik <- zeichne_schneehoehenreihe(filter(tage, station_id == id), titel)
   ggsave(file.path("ausgabe/grafiken", paste0("schneehoehe_", id, ".png")),
          grafik, width = 25, height = 12, units = "cm", dpi = 300)

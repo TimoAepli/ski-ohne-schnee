@@ -164,18 +164,91 @@ lies_station_meteoschweiz <- function(station_id, ordner, parameter) {
     ergaenze_fehlende_tage()
 }
 
-# Zweck:   Liest die Tageswerte aller Stationen der Stationsliste.
-# Eingabe: stationen (aus lies_stationen), ordner_meteoschweiz, parameter
+# Zweck:   Liest eine Tagesdatei des SLF (eine Datei pro Station).
+# Eingabe: pfad zur CSV-Datei, parameter (Spaltennamen slf_spalte_*)
+# Ausgabe: Tabelle im Tagesformat (station_id, datum, hs_cm, quelle).
+#          Leere Felder werden NA. Die Schneehöhe HS ist laut
+#          Spaltenbeschreibung des SLF bereits in cm.
+lies_slf_datei <- function(pfad, parameter) {
+  if (!file.exists(pfad)) {
+    stop("Datei nicht gefunden: ", pfad, call. = FALSE)
+  }
+  # Alles als Text einlesen, damit nichts stillschweigend umgewandelt wird
+  roh <- read_csv(pfad, col_types = cols(.default = col_character()))
+  spalte_datum <- parameter$slf_spalte_datum
+  spalte_hs <- parameter$slf_spalte_schneehoehe
+  pruefe_spalten(roh, c(parameter$slf_spalte_station, spalte_datum, spalte_hs),
+                 pfad)
+
+  # Zeitstempel "yyyy-mm-dd HH:MM:SS+00:00" (UTC, Messung um 6 UTC):
+  # nur der Tag wird gebraucht
+  zeit <- roh[[spalte_datum]]
+  datum <- as.Date(substr(zeit, 1, 10), format = "%Y-%m-%d")
+  if (any(is.na(datum))) {
+    zeile <- which(is.na(datum))[1]
+    stop("Datum nicht lesbar in ", pfad, ", Zeile ", zeile + 1, ": '",
+         zeit[zeile], "'", call. = FALSE)
+  }
+
+  # Text in Zahl umwandeln; ein Wert, der keine Zahl ist, ist ein Fehler
+  text <- roh[[spalte_hs]]
+  hs_cm <- suppressWarnings(as.numeric(text))
+  keine_zahl <- !is.na(text) & is.na(hs_cm)
+  if (any(keine_zahl)) {
+    stop("Schneehöhe ist keine Zahl in ", pfad, ", Zeile ",
+         which(keine_zahl)[1] + 1, ": '", text[keine_zahl][1], "'",
+         call. = FALSE)
+  }
+
+  tibble(station_id = roh[[parameter$slf_spalte_station]], datum = datum,
+         hs_cm = hs_cm, quelle = "SLF")
+}
+
+# Zweck:   Sucht die Datei einer SLF-Station, liest sie und bringt sie ins
+#          Tagesformat. Die SLF-Dateien enthalten im Sommer meist keine
+#          Zeilen; diese Tage werden wie alle fehlenden Tage NA, nie 0.
+# Eingabe: station_id (z. B. "5AR0"), ordner mit den SLF-Dateien, parameter
+# Ausgabe: Tabelle im Tagesformat, ein Tag pro Zeile, nach Datum sortiert
+lies_station_slf <- function(station_id, ordner, parameter) {
+  muster <- sprintf(parameter$slf_dateimuster, station_id)
+  dateien <- list.files(ordner, pattern = muster, full.names = TRUE)
+  if (length(dateien) != 1) {
+    stop("Für SLF-Station ", station_id, " braucht es genau eine Datei in ",
+         ordner, " (Muster ", muster, "), gefunden: ", length(dateien),
+         call. = FALSE)
+  }
+  tage <- lies_slf_datei(dateien, parameter)
+
+  fremd <- setdiff(unique(tage$station_id), station_id)
+  if (length(fremd) > 0) {
+    stop("Datei von ", station_id, " enthält eine andere Station: ",
+         paste(fremd, collapse = ", "), call. = FALSE)
+  }
+  tage |> entferne_doppelte_tage() |> ab_messbeginn() |>
+    ergaenze_fehlende_tage()
+}
+
+# Zweck:   Liest die Tageswerte aller Stationen der Stationsliste, je nach
+#          Feld quelle mit der Einlesefunktion für MeteoSchweiz oder SLF.
+# Eingabe: stationen (aus lies_stationen), ordner_roh (daten/roh, darin die
+#          Unterordner aus parameter$ordner_quelle), parameter
 # Ausgabe: eine Tabelle im Tagesformat mit allen Stationen
-lies_alle_stationen <- function(stationen, ordner_meteoschweiz, parameter) {
-  unbekannt <- setdiff(unique(stationen$quelle), "MeteoSchweiz")
+lies_alle_stationen <- function(stationen, ordner_roh, parameter) {
+  unbekannt <- setdiff(unique(stationen$quelle), names(parameter$ordner_quelle))
   if (length(unbekannt) > 0) {
     stop("Für diese Quelle gibt es noch keine Einlesefunktion: ",
          paste(unbekannt, collapse = ", "), call. = FALSE)
   }
-  teile <- lapply(stationen$station_id, function(id) {
-    message("Lese Station ", id)
-    lies_station_meteoschweiz(id, ordner_meteoschweiz, parameter)
+  teile <- lapply(seq_len(nrow(stationen)), function(i) {
+    id <- stationen$station_id[i]
+    quelle <- stationen$quelle[i]
+    ordner <- file.path(ordner_roh, parameter$ordner_quelle[[quelle]])
+    message("Lese Station ", id, " (", quelle, ")")
+    if (quelle == "SLF") {
+      lies_station_slf(id, ordner, parameter)
+    } else {
+      lies_station_meteoschweiz(id, ordner, parameter)
+    }
   })
   bind_rows(teile)
 }

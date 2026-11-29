@@ -3,7 +3,7 @@
 [![GitHub Pages](https://github.com/TimoAepli/ski-ohne-schnee/actions/workflows/pages.yml/badge.svg)](https://github.com/TimoAepli/ski-ohne-schnee/actions/workflows/pages.yml)
 
 Auswertungsprogramm zur Schneesicherheit in Skigebieten der Ostschweiz und
-Graubündens. Es berechnet aus täglichen Schneehöhen der MeteoSchweiz
+Graubündens. Es berechnet aus täglichen Schneehöhen der MeteoSchweiz und des SLF
 Kennzahlen pro Station und Winter und erzeugt die Tabellen und Grafiken für
 unsere Interdisziplinäre Projektarbeit (IDPA, BM 1, GBS St. Gallen).
 
@@ -53,12 +53,15 @@ mindestens 7 von 10 aufeinanderfolgenden Wintern schneesicher sind.
 
 | Arbeitspaket | Inhalt | Stand |
 |---|---|---|
-| AP1–AP3 | Stationen, Projektgerüst, Einlesen und Prüfen der MeteoSchweiz-Daten | erledigt (SLF offen) |
-| AP4 | Kennzahlen K1 bis K4, Höhenklassen | in Arbeit, Tests TC-01 bis TC-10 vorhanden |
-| AP5–AP8 | Trends, Sensitivität, Wirtschaftsdaten, Grafiken G1 bis G10 | offen |
+| AP1–AP3 | Stationen, Projektgerüst, Einlesen und Prüfen der MeteoSchweiz- und SLF-Daten | erledigt (SLF: Lizenz und Stationshöhen offen) |
+| AP4 | Kennzahlen K1 bis K4, Höhenklassen | in Arbeit; Höhenklassen (FA-14) erledigt, Tests TC-01 bis TC-10 vorhanden |
+| AP5 | Trendtest (FA-16), Grafiken G1 bis G6 | Trendtest-Funktion und Tests TC-11, TC-12 vorhanden; Grafiken offen |
+| AP6–AP8 | Sensitivität, Wirtschaftsdaten, Grafiken G7 bis G10 | offen |
 | Webseite | Statische Quarto-Seite mit Stationen und interaktiver Grafik | online |
 
-Ausgewertete Stationen: Elm (958 m) und Arosa (1878 m), Schneehöhe ab 1949.
+Ausgewertete Stationen: MeteoSchweiz Elm (958 m) und Arosa (1878 m),
+Schneehöhe ab 1949; SLF Braunwald, Flumserberg, Arosa, Sedrun und Bernina
+Diavolezza, Schneehöhe ab 1945 bis 1967 (Höhen noch nachzutragen).
 
 ## Schnellstart
 
@@ -93,8 +96,9 @@ Rscript run_all.R
 Die öffentliche Webseite baut GitHub bei jedem Push auf `master`
 automatisch neu, sobald sich `webseite/`, `R/` oder `daten/` ändern.
 
-**Station hinzufügen:** Zeile in `daten/manuell/stationen.csv` ergänzen und
-die Rohdateien nach `daten/roh/meteoschweiz/` legen (Quelle in
+**Station hinzufügen:** Zeile in `daten/manuell/stationen.csv` ergänzen (Feld
+`quelle`: MeteoSchweiz oder SLF) und die Rohdateien nach
+`daten/roh/meteoschweiz/` bzw. `daten/roh/slf/` legen (Quelle in
 `daten/roh/QUELLEN.md` festhalten). Code muss nicht geändert werden.
 
 **Einstellungen ändern:** Alle Schwellenwerte, Stichtage und Grenzen stehen
@@ -105,7 +109,7 @@ in [R/parameter.R](R/parameter.R).
 ```text
 ski-ohne-schnee/
 ├── R/                   Funktionen: parameter, einlesen, pruefen,
-│                        kennzahlen, grafiken
+│                        kennzahlen, statistik, grafiken
 ├── daten/
 │   ├── roh/             Originaldateien, werden nie verändert
 │   ├── manuell/         stationen.csv (von uns gepflegt)
@@ -126,8 +130,11 @@ ski-ohne-schnee/
   [CC BY 4.0](https://opendatadocs.meteoswiss.ch/general/terms-of-use),
   verlangte Angabe: «Quelle: MeteoSchweiz».
   Dateien, Adressen und Bezugsdaten: [daten/roh/QUELLEN.md](daten/roh/QUELLEN.md).
+- **Schneehöhen SLF:** WSL-Institut für Schnee- und Lawinenforschung SLF,
+  Tageswerte von fünf Messfeldern (eine CSV-Datei pro Station, Spalte `HS`).
+  Lizenz und verlangte Quellenangabe noch offen; vorläufig «Quelle: SLF».
 - **Stationsliste:** von uns gepflegt, mit Begründung der Wahl pro Station.
-- Geplant: SLF-Daten und Kennzahlen aus Geschäftsberichten der Bergbahnen.
+- Geplant: Kennzahlen aus Geschäftsberichten der Bergbahnen.
 
 ## Dokumentation
 
@@ -155,4 +162,5 @@ Timo Aepli, Matteo Bucher, Silvan Walser – BM 1, GBS St. Gallen.
 ## Lizenz
 
 Daten der MeteoSchweiz: CC BY 4.0, «Quelle: MeteoSchweiz».
+Daten des SLF: Lizenz noch zu klären.
 Für den eigenen Code ist noch keine Lizenz festgelegt.
