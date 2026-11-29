@@ -44,6 +44,18 @@ parameter <- list(
   ms_dateimuster = "ogd-nime_%s_d_%s.csv",
   ms_teile       = c("historical", "recent"),
 
+  # --- Einlesen SLF ---
+  # Unterordner von daten/roh/ pro Quelle (Feld quelle in stationen.csv)
+  ordner_quelle = c(MeteoSchweiz = "meteoschweiz", SLF = "slf"),
+  # Spalten gemäss Spaltenbeschreibung des SLF ("Measurands"):
+  # HS = "height of snowpack, total thickness of snowpack", cm
+  slf_spalte_station     = "station_code",
+  slf_spalte_datum       = "measure_date",
+  slf_spalte_schneehoehe = "HS",
+  # Dateiname pro Station: Kürzel, Name und Jahr des Messbeginns,
+  # z. B. 5AR0_Arosa_1953.csv; %s = Kürzel
+  slf_dateimuster = "^%s_.*\\.csv$",
+
   # --- Plausibilitätsprüfung (unsere Startwerte, nicht aus der Literatur) ---
   # Werte über dieser Schneehöhe (cm) werden gemeldet
   pruef_obergrenze_cm = 500,
