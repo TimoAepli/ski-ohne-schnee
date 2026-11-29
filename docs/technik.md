@@ -1,7 +1,7 @@
 # Technische Dokumentation
 
 Auswertungsprogramm «Ski ohne Schnee?»
-Stand: 25.11.2026 · Gilt für den Stand von `master`
+Stand: 29.11.2026 · Gilt für den Stand von `master`
 
 Diese Dokumentation beschreibt, wie das Programm aufgebaut ist und
 funktioniert. *Was* es berechnen muss (Kennzahlen, Rechenregeln,
@@ -56,6 +56,7 @@ Ziele und Fragestellung: siehe [README](../README.md#ziele).
 ```mermaid
 flowchart LR
   roh["daten/roh/meteoschweiz/<br>*_historical.csv, *_recent.csv"]
+  slf["daten/roh/slf/<br>&lt;kürzel&gt;_&lt;name&gt;_&lt;jahr&gt;.csv"]
   st["daten/manuell/<br>stationen.csv"]
   par["R/parameter.R"]
 
@@ -67,6 +68,7 @@ flowchart LR
   end
 
   roh --> ein
+  slf --> ein
   st --> ein
   par --> ein & pru & ken & gra
   ein --> pru --> gra
@@ -92,6 +94,11 @@ Funktionen** aus `R/`. Damit stimmen die Resultate überall überein.
 4. Kalendertage, die ganz fehlen, als `NA` ergänzen
    (`ergaenze_fehlende_tage`)
 
+**SLF-Station** (`lies_station_slf`): die eine Datei `<kürzel>_*.csv` in
+`daten/roh/slf/` lesen, Schneehöhe aus der Spalte `HS` übernehmen, dann
+Schritte 2 bis 4 wie oben. Welche Funktion eine Station liest, bestimmt das
+Feld `quelle` in `stationen.csv` (`lies_alle_stationen`).
+
 ## 4 Module und Funktionen
 
 Jede Funktion hat im Code einen Kommentarkopf mit Zweck, Eingabe und
@@ -108,7 +115,9 @@ Ausgabe. Diese Tabelle gibt den Überblick.
 | `ab_messbeginn(tage)` | lässt Tage vor dem ersten Schneehöhen-Wert weg und meldet ihre Zahl |
 | `ergaenze_fehlende_tage(tage)` | ergänzt ganz fehlende Kalendertage als `NA` |
 | `lies_station_meteoschweiz(station_id, ordner, parameter)` | liest und vereinheitlicht alle Dateien einer Station |
-| `lies_alle_stationen(stationen, ordner, parameter)` | liest alle Stationen der Stationsliste |
+| `lies_slf_datei(pfad, parameter)` | liest eine SLF-Tagesdatei ins Tagesformat |
+| `lies_station_slf(station_id, ordner, parameter)` | sucht die Datei einer SLF-Station, liest und vereinheitlicht sie |
+| `lies_alle_stationen(stationen, ordner_roh, parameter)` | liest alle Stationen der Stationsliste; wählt pro Station nach `quelle` die Einlesefunktion, Unterordner aus `parameter$ordner_quelle` |
 
 ### R/pruefen.R
 
@@ -121,8 +130,10 @@ Ausgabe. Diese Tabelle gibt den Überblick.
 
 | Funktion | Zweck |
 |---|---|
-| `zeichne_schneehoehenreihe(tage_station, titel, achsenabstand)` | ganze Schneehöhenreihe einer Station, Lücken als orange Striche |
-| `zeichne_datenluecken(uebersicht, titel)` | Balken der Tage ohne Messwert pro Jahr |
+| `stationstitel(station_name, station_id, hoehe_m)` | Bezeichnung «Name (Kürzel, Höhe m ü. M.)»; fehlt die Höhe: «Höhe unbekannt» |
+| `quellenangabe(quelle)` | Text «Quelle: …» aus der Spalte `quelle` der Daten |
+| `zeichne_schneehoehenreihe(tage_station, titel, achsenabstand)` | ganze Schneehöhenreihe einer Station, Lücken als orange Striche, Quelle aus den Daten |
+| `zeichne_datenluecken(uebersicht, titel, quelle)` | Balken der Tage ohne Messwert pro Jahr |
 
 ### R/kennzahlen.R
 
@@ -182,6 +193,19 @@ Nicht belegte Felder bleiben leer.
   cm) gemäss `daten/roh/meteoschweiz/meta/ogd-nime_meta_parameters.csv`
 - Herkunft und Bezugsdatum: [daten/roh/QUELLEN.md](../daten/roh/QUELLEN.md)
 
+### Rohdaten SLF
+
+- Eine Datei pro Station: `<kürzel>_<name>_<jahr des messbeginns>.csv`,
+  z. B. `5AR0_Arosa_1953.csv`, in `daten/roh/slf/`
+- Trennzeichen Komma; Spalten `station_code`, `measure_date`, `hyear`, `HS`,
+  `HN_1D` und (nicht bei allen Stationen) `HNW_1D`
+- Datum in `measure_date` als `yyyy-mm-dd 06:00:00+00:00` (UTC); übernommen
+  wird nur der Tag
+- Schneehöhe: Spalte `HS` («height of snowpack, total thickness of
+  snowpack», cm) gemäss Spaltenbeschreibung des SLF («Measurands»)
+- Gemessen wird nur im Winterhalbjahr (meist Oktober/November bis Mai);
+  Sommertage fehlen in der Datei und werden beim Einlesen `NA`
+
 ## 6 Parameter
 
 Alle Werte in [R/parameter.R](../R/parameter.R). Im Code steht
@@ -199,7 +223,10 @@ Alle Werte in [R/parameter.R](../R/parameter.R). Im Code steht
 | `signifikanzniveau` | 0.05 | für Trendtests |
 | `hoehenklassen_grenzen`, `hoehenklassen_namen` | 1500, 2000 | unter 1500 m, 1500 bis 2000 m, über 2000 m |
 | `ms_spalte_schneehoehe` | `hto000d0` | Spalte der Schneehöhe in den MeteoSchweiz-Dateien |
-| `ms_dateimuster`, `ms_teile` | | Dateinamen der Rohdaten |
+| `ms_dateimuster`, `ms_teile` | | Dateinamen der Rohdaten MeteoSchweiz |
+| `ordner_quelle` | `MeteoSchweiz = "meteoschweiz"`, `SLF = "slf"` | Unterordner von `daten/roh/` pro Quelle |
+| `slf_spalte_station`, `slf_spalte_datum`, `slf_spalte_schneehoehe` | `station_code`, `measure_date`, `HS` | Spalten der SLF-Dateien |
+| `slf_dateimuster` | `^%s_.*\\.csv$` | Dateiname einer SLF-Station (`%s` = Kürzel) |
 | `pruef_obergrenze_cm` | 500 | höhere Werte werden gemeldet |
 | `pruef_sprung_cm` | 100 | grössere Tagessprünge werden gemeldet |
 | `uebersicht_monate` | 12, 1–4 | Monate der Datenübersicht |
@@ -215,6 +242,8 @@ Alle Werte in [R/parameter.R](../R/parameter.R). Im Code steht
 | Tage vor dem Messbeginn | weggelassen und gemeldet; die Dateien beginnen 1878 (Elm) bzw. 1890 (Arosa), die Schneehöhe erst 1949 | `ab_messbeginn` |
 | Station ohne Schneehöhe | Fehler | `ab_messbeginn` |
 | Ganz fehlender Kalendertag | als `NA` ergänzt | `ergaenze_fehlende_tage` |
+| SLF: Sommer ohne Zeilen | als `NA` ergänzt (nie 0); betrifft das Saisonfenster nicht. Im Winter 1970/71 bis 2025/26 fehlen nur bei 7DI0 im Winter 2019/20 15 Saisontage | `ergaenze_fehlende_tage` |
+| SLF: keine oder mehrere Dateien pro Station, fremdes Kürzel, Datum nicht lesbar | Fehler | `lies_station_slf`, `lies_slf_datei` |
 | Negativ, zu hoch, grosser Sprung, doppelter Tag | gemeldet in `auffaelligkeiten.csv`, nicht korrigiert | `pruefe_tageswerte` |
 
 Bekannte Besonderheiten der Daten stehen im Feld `bemerkung` der
@@ -283,7 +312,7 @@ erzeugt kleine künstliche Testdaten.
 
 | Datei | Inhalt | Stand |
 |---|---|---|
-| `test-einlesen.R` | TC-14 (fehlende Spalte, Datei, Quelle), `NA` statt 0, Überschneidung, doppelte Tage, Ergänzen fehlender Tage, Messbeginn, Text statt Zahl | 10 von 10 bestehen |
+| `test-einlesen.R` | TC-14 (fehlende Spalte, Datei, Quelle), `NA` statt 0, Überschneidung, doppelte Tage, Ergänzen fehlender Tage, Messbeginn, Text statt Zahl; SLF: Tagesformat, Sommer als `NA`, TC-14 (Spalte, Datei, fremde Station, Datum) | 14 von 14 bestehen |
 | `test-pruefen.R` | Meldungen der Plausibilitätsprüfung, Datenübersicht | 6 von 6 bestehen |
 | `test-kennzahlen.R` | TC-01 bis TC-10 für K1 bis K4; Höhenklassen (FA-14) | TC-01 bis TC-10 schlagen fehl, bis K1 bis K4 geschrieben sind (gewollt); Höhenklassen 2 von 2 bestehen |
 | `test-statistik.R` | TC-11, TC-12 (Trendtest), Fehlerfälle | Fehlerfälle bestehen; TC-11 und TC-12 werden übersprungen, wenn das Paket `trend` fehlt (noch auf einem Rechner mit `trend` laufen lassen) |
@@ -321,11 +350,19 @@ Interaktivität im Browser. *Entscheid:* Observable JS nur in
 R und testbar; die interaktive Grafik sieht etwas anders aus als die
 ggplot2-Grafiken.
 
+**AE-06 SLF-Stationen als eigene Stationen.** Für Arosa gibt es eine
+MeteoSchweiz-Reihe (ARO) und eine SLF-Reihe (5AR0). *Entscheid:* jede
+SLF-Datei ist eine eigene Station in `stationen.csv`; Reihen werden nicht
+zusammengeführt (FA-08 verlangt dafür zuerst eine geprüfte Überlappung).
+*Folgen:* keine stillschweigende Vermischung; ARO und 5AR0 erscheinen
+getrennt. Erster Vergleich: an 18 376 gemeinsamen Tagen 90 % gleiche Werte,
+mittlere Abweichung −0,2 cm, Korrelation 0,997; ab 16.12.2015 98,5 % gleich.
+
 ## 12 Betrieb und Wartung
 
 | Aufgabe | Vorgehen |
 |---|---|
-| Station hinzufügen | Zeile in `stationen.csv`, Rohdateien nach `daten/roh/meteoschweiz/`, Quelle in `QUELLEN.md`; pushen |
+| Station hinzufügen | Zeile in `stationen.csv` (Feld `quelle`: MeteoSchweiz oder SLF), Rohdateien nach `daten/roh/meteoschweiz/` bzw. `daten/roh/slf/`, Quelle in `QUELLEN.md`; pushen |
 | Daten aktualisieren | neue «recent»-Datei herunterladen, Bezugsdatum in `QUELLEN.md` nachführen; pushen |
 | Parameter ändern | Wert in `R/parameter.R`; Tests laufen lassen |
 | Neue Webseiten-Seite | `webseite/<name>.qmd` mit `source("_laden.R")` anlegen und in `_quarto.yml` unter `navbar` eintragen |
@@ -341,7 +378,9 @@ Datei und, falls betroffen, im [README](../README.md) nachgeführt.
 | Punkt | Bezug |
 |---|---|
 | K1 bis K4 schreiben (Team) | AP4, TC-01 bis TC-10 |
-| SLF-Daten: Format, Zugang, Lizenz; Einlesefunktion | E2, FA-02 |
+| SLF-Daten: Lizenz, verlangte Quellenangabe, Bezugsadresse und Stationsmetadaten (Höhe, Koordinaten) nachtragen; Einlesefunktion erledigt | E2, FA-02 |
+| Höhe der fünf SLF-Stationen in `stationen.csv` (fehlt, Titel zeigen «Höhe unbekannt»; ohne Höhe keine Höhenklasse) | FA-14, T1 |
+| ARO und 5AR0: zusammenführen oder eine Reihe wählen (Überlappung geprüft, siehe AE-06) | FA-08 |
 | Behandlung ungültiger Winter im Zehnjahresfenster | E5 |
 | Definition Weihnachtstage | E6 |
 | Februar oder April als Vergleichsfenster zum Dezember | E11 |
