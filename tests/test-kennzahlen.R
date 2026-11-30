@@ -108,3 +108,81 @@ test_that("FA-14: falsche Eingabe führt zu Fehlermeldung", {
   expect_error(hoehenklasse(958, c(1500, 2000), c("a", "b")), "Höhenklassen")
   expect_error(hoehenklasse(958, c(2000, 1500), c("a", "b", "c")), "Höhenklassen")
 })
+
+
+# --- K5 Schneesicherheitsgrenze ----------------------------------------------
+
+# Stationsliste für die K5-Tests
+k5_stationen <- function() {
+  tibble(station_id = c("TIEF", "MITTE", "HOCH", "OHNE"),
+         hoehe_station_m = c(1000, 1500, 2000, NA))
+}
+
+test_that("TC-13: 1000 m mit 0,2 und 2000 m mit 1,0 ergibt Grenze 1625 m", {
+  anteile <- tibble(station_id = c("TIEF", "HOCH"), periode = "P1",
+                    anteil_schneesicher = c(0.2, 1.0))
+  k5 <- schneesicherheitsgrenze(anteile, k5_stationen(), parameter)
+  expect_equal(nrow(k5), 1)
+  expect_equal(k5$steigung, 0.0008)
+  expect_equal(k5$achsenabschnitt, -0.6)
+  expect_equal(k5$grenze_m, 1625)
+  expect_equal(k5$spanne_unten_m, 1000)
+  expect_equal(k5$spanne_oben_m, 2000)
+  expect_true(is.na(k5$hinweis))
+})
+
+test_that("K5: eine Zeile pro Periode, Spanne aus den Stationen", {
+  anteile <- tibble(station_id = rep(c("TIEF", "MITTE", "HOCH"), 2),
+                    periode = rep(c("früh", "spät"), each = 3),
+                    anteil_schneesicher = c(0.5, 0.8, 1.0, 0.1, 0.4, 0.9))
+  k5 <- schneesicherheitsgrenze(anteile, k5_stationen(), parameter)
+  expect_equal(k5$periode, c("früh", "spät"))
+  expect_equal(k5$spanne_unten_m, c(1000, 1500))
+  expect_equal(k5$spanne_oben_m, c(1500, 2000))
+  expect_equal(k5$n_stationen, c(3, 3))
+})
+
+test_that("K5: Randfälle geben Hinweise statt Abbruch", {
+  alle <- tibble(station_id = c("TIEF", "HOCH"), periode = "P",
+                 anteil_schneesicher = c(1, 1))
+  k5 <- schneesicherheitsgrenze(alle, k5_stationen(), parameter)
+  expect_true(is.na(k5$grenze_m))
+  expect_true(is.na(k5$spanne_unten_m))
+  expect_match(k5$hinweis, "alle Stationen schneesicher")
+  expect_match(k5$hinweis, "waagrecht")
+
+  eine <- tibble(station_id = "TIEF", periode = "P", anteil_schneesicher = 0.3)
+  k5 <- schneesicherheitsgrenze(eine, k5_stationen(), parameter)
+  expect_true(is.na(k5$steigung))
+  expect_match(k5$hinweis, "keine Gerade")
+
+  verkehrt <- tibble(station_id = c("TIEF", "MITTE", "HOCH"), periode = "P",
+                     anteil_schneesicher = c(0.8, 0.2, 0.9))
+  k5 <- schneesicherheitsgrenze(verkehrt, k5_stationen(), parameter)
+  expect_match(k5$hinweis, "nicht eindeutig")
+})
+
+test_that("K5: Station ohne Höhe wird mit Warnung weggelassen", {
+  anteile <- tibble(station_id = c("TIEF", "HOCH", "OHNE"), periode = "P",
+                    anteil_schneesicher = c(0.2, 1.0, 0.5))
+  expect_warning(k5 <- schneesicherheitsgrenze(anteile, k5_stationen(),
+                                               parameter), "OHNE")
+  expect_equal(k5$grenze_m, 1625)
+})
+
+test_that("K5: falsche Eingabe führt zu Fehlermeldung", {
+  gut <- tibble(station_id = c("TIEF", "HOCH"), periode = "P",
+                anteil_schneesicher = c(0.2, 1.0))
+  expect_error(schneesicherheitsgrenze(gut[0, ], k5_stationen(), parameter),
+               "leer")
+  expect_error(schneesicherheitsgrenze(mutate(gut, station_id = "XYZ"),
+                                       k5_stationen(), parameter),
+               "Stationsliste")
+  expect_error(schneesicherheitsgrenze(mutate(gut, anteil_schneesicher = 70),
+                                       k5_stationen(), parameter),
+               "zwischen 0 und 1")
+  expect_error(schneesicherheitsgrenze(bind_rows(gut, gut), k5_stationen(),
+                                       parameter), "mehrfach")
+  expect_error(schneesicherheitsgrenze(select(gut, -periode), k5_stationen(),
+                                       parameter), "periode")
+})

@@ -87,6 +87,120 @@ hoehenklasse <- function(hoehe_m, grenzen, namen) {
 }
 
 
+# --- K5 Schneesicherheitsgrenze (Teilfrage 2) -------------------------------
+# Nicht Teil von K1 bis K4; geschrieben mit KI-Unterstützung (KI-Protokoll).
+# Den Anteil schneesicherer Winter pro Station und Periode liefert K4; K5
+# rechnet nur damit weiter.
+
+# Zweck:   Rechnet für eine Periode die Gerade A = a + b·h, die Grenzhöhe h*
+#          und die Spanne zwischen der höchsten nicht schneesicheren und der
+#          tiefsten schneesicheren Station.
+# Eingabe: hoehe         Stationshöhen in m ü. M. (ohne NA)
+#          anteil        Anteil schneesicherer Winter pro Station (ohne NA)
+#          grenze_anteil Anteil, ab dem eine Station schneesicher ist (0,7)
+# Ausgabe: Tabelle mit einer Zeile: n_stationen, achsenabschnitt, steigung
+#          (pro Meter), grenze_m, spanne_unten_m, spanne_oben_m, hinweis
+grenze_einer_periode <- function(hoehe, anteil, grenze_anteil) {
+  sicher <- anteil >= grenze_anteil
+  # Hauptresultat: Spanne. Fehlt eine Seite, bleibt sie NA.
+  spanne_unten <- if (any(!sicher)) max(hoehe[!sicher]) else NA_real_
+  spanne_oben  <- if (any(sicher)) min(hoehe[sicher]) else NA_real_
+  hinweise <- character(0)
+  if (!any(sicher)) hinweise <- c(hinweise, "keine Station schneesicher")
+  if (all(sicher))  hinweise <- c(hinweise, "alle Stationen schneesicher")
+  if (!is.na(spanne_unten) && !is.na(spanne_oben) &&
+      spanne_unten > spanne_oben) {
+    hinweise <- c(hinweise, paste("Spanne nicht eindeutig: eine nicht",
+                                  "schneesichere Station liegt höher als",
+                                  "eine schneesichere"))
+  }
+
+  # Nur zur Illustration: Gerade durch die Punkte (lineare Regression)
+  a <- NA_real_
+  b <- NA_real_
+  h <- NA_real_
+  if (length(unique(hoehe)) < 2) {
+    hinweise <- c(hinweise, "weniger als zwei Stationshöhen, keine Gerade")
+  } else if (length(unique(anteil)) == 1) {
+    a <- anteil[1]
+    b <- 0
+    hinweise <- c(hinweise, "Gerade waagrecht, keine Grenzhöhe")
+  } else {
+    koeffizienten <- coef(lm(anteil ~ hoehe))
+    a <- unname(koeffizienten[1])
+    b <- unname(koeffizienten[2])
+    # h* = (0,7 - a) / b: Höhe, bei der die Gerade 0,7 erreicht
+    h <- (grenze_anteil - a) / b
+    if (b < 0) hinweise <- c(hinweise, "Anteil nimmt mit der Höhe ab")
+    if (h < min(hoehe) || h > max(hoehe)) {
+      hinweise <- c(hinweise, "Grenzhöhe ausserhalb der Stationshöhen")
+    }
+  }
+  tibble(n_stationen = length(hoehe), achsenabschnitt = a, steigung = b,
+         grenze_m = h, spanne_unten_m = spanne_unten,
+         spanne_oben_m = spanne_oben,
+         hinweis = if (length(hinweise) == 0) NA_character_ else
+           paste(hinweise, collapse = "; "))
+}
+
+# Zweck:   K5 – Schneesicherheitsgrenze pro Periode. Hauptresultat ist die
+#          Spanne, die Grenzhöhe aus der Geraden dient nur der Illustration.
+# Eingabe: anteile   Tabelle mit station_id, periode, anteil_schneesicher
+#                    (0 bis 1, eine Zeile pro Station und Periode)
+#          stationen Stationsliste (station_id, hoehe_station_m)
+#          parameter Liste aus parameter.R (regel_winter, regel_fenster)
+# Ausgabe: Tabelle, eine Zeile pro Periode: periode, n_stationen,
+#          achsenabschnitt, steigung (pro Meter), grenze_m, spanne_unten_m,
+#          spanne_oben_m, hinweis. Stationen ohne Höhe oder ohne Anteil
+#          werden mit Warnung weggelassen.
+schneesicherheitsgrenze <- function(anteile, stationen, parameter) {
+  pruefe_spalten(anteile, c("station_id", "periode", "anteil_schneesicher"),
+                 "Anteile pro Periode (K5)")
+  pruefe_spalten(stationen, c("station_id", "hoehe_station_m"),
+                 "Stationsliste")
+  if (nrow(anteile) == 0) {
+    stop("Anteile pro Periode (K5) sind leer.", call. = FALSE)
+  }
+  unbekannt <- setdiff(unique(anteile$station_id), stationen$station_id)
+  if (length(unbekannt) > 0) {
+    stop("Station nicht in der Stationsliste: ",
+         paste(unbekannt, collapse = ", "), call. = FALSE)
+  }
+  doppelt <- anteile |> count(station_id, periode) |> filter(n > 1)
+  if (nrow(doppelt) > 0) {
+    stop("Station mehrfach in derselben Periode: ",
+         paste(doppelt$station_id, doppelt$periode, collapse = ", "),
+         call. = FALSE)
+  }
+  ausserhalb <- filter(anteile, anteil_schneesicher < 0 |
+                         anteil_schneesicher > 1)
+  if (nrow(ausserhalb) > 0) {
+    stop("Anteil schneesicherer Winter muss zwischen 0 und 1 liegen bei: ",
+         paste(ausserhalb$station_id, collapse = ", "), call. = FALSE)
+  }
+
+  daten <- anteile |>
+    left_join(select(stationen, station_id, hoehe_station_m),
+              by = "station_id")
+  ohne <- filter(daten, is.na(hoehe_station_m) | is.na(anteil_schneesicher))
+  if (nrow(ohne) > 0) {
+    warning("K5: ohne Höhe oder ohne Anteil weggelassen: ",
+            paste(unique(ohne$station_id), collapse = ", "), call. = FALSE)
+  }
+  daten <- filter(daten, !is.na(hoehe_station_m), !is.na(anteil_schneesicher))
+  if (nrow(daten) == 0) {
+    stop("K5: keine Station mit Höhe und Anteil übrig.", call. = FALSE)
+  }
+
+  grenze_anteil <- parameter$regel_winter / parameter$regel_fenster
+  daten |>
+    group_by(periode) |>
+    summarise(grenze_einer_periode(hoehe_station_m, anteil_schneesicher,
+                                   grenze_anteil),
+              .groups = "drop")
+}
+
+
 # --- K6 Saisonränder (Teilfrage 3) ------------------------------------------
 # Nicht Teil von K1 bis K4; geschrieben mit KI-Unterstützung (KI-Protokoll).
 #
