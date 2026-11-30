@@ -23,6 +23,9 @@ parameter <- list(
   min_schneetage  = 100,
   regel_winter    = 7,
   regel_fenster   = 10,
+  # Vorläufig (Entscheid E5 offen): Ein Zehnjahresfenster wird nur gewertet,
+  # wenn mindestens so viele Winter gültig sind
+  regel_min_gueltig = 8,
 
   # Ein Winter gilt als auswertbar, wenn mindestens dieser Anteil der Tage
   # im Saisonfenster einen Messwert hat

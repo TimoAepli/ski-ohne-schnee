@@ -1,12 +1,65 @@
 # kennzahlen.R
-# Kennzahlen K1 bis K4 gemäss Kapitel 4 der Anforderungsanalyse.
-# Diese Funktionen schreiben wir (Timo, Matteo, Silvan) selbst.
-# Unten stehen nur die Kommentarköpfe. Die Funktionsnamen und Spalten sind
-# ein Vorschlag, auf den sich die Tests in tests/test-kennzahlen.R stützen;
-# wer sie ändert, passt die Tests an.
+# Kennzahlen K1 bis K4 gemäss Kapitel 4 der Anforderungsanalyse sowie K5,
+# K6 und Höhenklassen (FA-14).
+# K1 bis K4 hat Claude Code auf ausdrücklichen Wunsch des Teams geschrieben
+# (KI-Protokoll, 30.11.2026); die Kommentarköpfe und Tests stammen aus der
+# Vorbereitung des Teams. Funktionsnamen und Spalten sind die, auf die sich
+# die Tests in tests/test-kennzahlen.R stützen; wer sie ändert, passt die
+# Tests an.
 #
 # Alle Schwellen und Stichtage kommen aus `parameter` (R/parameter.R).
 # Winter w = 1. Dezember des Vorjahrs bis Saisonende im Jahr w.
+
+library(dplyr)
+library(tidyr)
+suppressPackageStartupMessages({
+  library(lubridate)
+  library(zoo)
+})
+
+
+# --- Hilfsfunktion Saisonfenster ---------------------------------------------
+# Zweck:   Ordnet jedem Tag den Winter zu und sagt, ob er im Saisonfenster
+#          liegt. Ein Tag ab dem Beginnmonat (Dezember) gehört zum Winter
+#          des folgenden Jahres, sonst zum Winter des eigenen Jahres.
+# Eingabe: datum     Vektor mit Kalendertagen (Date)
+#          parameter Liste aus parameter.R (saison_beginn_*, saison_ende_*)
+# Ausgabe: Tabelle mit winter (Jahr des Januars), fenster_beginn,
+#          fenster_ende (Date) und im_fenster (TRUE/FALSE), eine Zeile pro Tag
+saisonfenster <- function(datum, parameter) {
+  if (!inherits(datum, "Date")) {
+    stop("Spalte datum muss ein Datum (Date) sein.", call. = FALSE)
+  }
+  if (parameter$saison_beginn_monat <= parameter$saison_ende_monat) {
+    stop("Saisonfenster in parameter.R muss über den Jahreswechsel gehen ",
+         "(Beginnmonat nach Endmonat).", call. = FALSE)
+  }
+  winter <- year(datum) + (month(datum) >= parameter$saison_beginn_monat)
+  beginn <- make_date(winter - 1, parameter$saison_beginn_monat,
+                      parameter$saison_beginn_tag)
+  ende <- make_date(winter, parameter$saison_ende_monat,
+                    parameter$saison_ende_tag)
+  tibble(winter = winter, fenster_beginn = beginn, fenster_ende = ende,
+         im_fenster = datum >= beginn & datum <= ende)
+}
+
+# Zweck:   Prüft die Tageswerte und behält nur die Tage im Saisonfenster.
+# Eingabe: tage      Tageswerte (station_id, datum, hs_cm, quelle)
+#          parameter Liste aus parameter.R
+# Ausgabe: Tageswerte im Saisonfenster mit zusätzlichen Spalten winter und
+#          tage_erwartet (Länge des Fensters in Tagen)
+tage_im_fenster <- function(tage, parameter) {
+  pruefe_spalten(tage, c("station_id", "datum", "hs_cm"), "Tageswerte")
+  if (!is.numeric(tage$hs_cm)) {
+    stop("Spalte hs_cm muss Zahlen enthalten.", call. = FALSE)
+  }
+  fenster <- saisonfenster(tage$datum, parameter)
+  bind_cols(tage, fenster) |>
+    filter(im_fenster) |>
+    # Fensterlänge: 136 Tage, im Schaltjahr 137 (+1, weil beide Ränder zählen)
+    mutate(tage_erwartet = as.integer(fenster_ende - fenster_beginn) + 1L) |>
+    select(-fenster_beginn, -fenster_ende, -im_fenster)
+}
 
 
 # --- K1 Schneetage pro Winter ------------------------------------------------
@@ -19,6 +72,18 @@
 #           station_id, winter (Jahr des Januars),
 #           schneetage            Untergrenze: fehlende Tage zählen nicht
 #           schneetage_obergrenze Obergrenze: fehlende Tage zählen als Schneetag
+zaehle_schneetage <- function(tage, parameter) {
+  tage_im_fenster(tage, parameter) |>
+    group_by(station_id, winter) |>
+    summarise(
+      # na.rm = TRUE: Tage ohne Messwert zählen nicht als Schneetag
+      schneetage = sum(hs_cm >= parameter$schwellenwert_cm, na.rm = TRUE),
+      # Fehlende Tage = erwartete Tage minus Tage mit Messwert. So zählen
+      # auch Tage mit, die in der Tabelle ganz fehlen.
+      schneetage_obergrenze = schneetage + first(tage_erwartet) -
+        sum(!is.na(hs_cm)),
+      .groups = "drop")
+}
 
 
 # --- K2 Vollständigkeit ------------------------------------------------------
@@ -33,6 +98,15 @@
 #           station_id, winter, tage_erwartet (136, im Schaltjahr 137),
 #           tage_gemessen, vollstaendigkeit (0 bis 1),
 #           gueltig (TRUE, wenn vollstaendigkeit >= min_vollstaendigkeit)
+berechne_vollstaendigkeit <- function(tage, parameter) {
+  tage_im_fenster(tage, parameter) |>
+    group_by(station_id, winter) |>
+    summarise(tage_erwartet = first(tage_erwartet),
+              tage_gemessen = sum(!is.na(hs_cm)),
+              .groups = "drop") |>
+    mutate(vollstaendigkeit = tage_gemessen / tage_erwartet,
+           gueltig = vollstaendigkeit >= parameter$min_vollstaendigkeit)
+}
 
 
 # --- K3 Schneesicherer Winter ------------------------------------------------
@@ -41,22 +115,73 @@
 #           parameter$min_schneetage Schneetage.
 # Eingabe:  schneetage Zahl oder Vektor mit Schneetagen
 #           parameter  Liste aus parameter.R (min_schneetage)
-# Ausgabe:  TRUE/FALSE, gleich lang wie die Eingabe
+# Ausgabe:  TRUE/FALSE, gleich lang wie die Eingabe (NA bleibt NA)
+ist_schneesicher <- function(schneetage, parameter) {
+  if (!is.numeric(schneetage)) {
+    stop("Schneetage müssen Zahlen sein, erhalten: ", class(schneetage)[1],
+         call. = FALSE)
+  }
+  schneetage >= parameter$min_schneetage
+}
 
 
 # --- K4 100-Tage-Regel im gleitenden Zehnjahresfenster -----------------------
 # Funktion: hundert_tage_regel(winterwerte, parameter)
 # Zweck:    Zählt für jedes Fenster aus parameter$regel_fenster
 #           aufeinanderfolgenden Wintern die schneesicheren Winter. Die
-#           Station gilt im Fenster als schneesicher, wenn es mindestens
-#           parameter$regel_winter sind.
-#           Offen (Entscheid E5): Behandlung ungültiger Winter im Fenster.
+#           Station gilt im Fenster als schneesicher, wenn der Anteil
+#           mindestens regel_winter / regel_fenster (7 von 10) beträgt.
+#           Vorläufig (Entscheid E5 offen, Vorschlag aus Kap. 4): Ein Fenster
+#           wird nur gewertet, wenn mindestens parameter$regel_min_gueltig
+#           Winter gültig sind; der Anteil bezieht sich dann auf die gültigen
+#           Winter. Fehlt ein Winter ganz, zählt er als ungültig.
+#           Massgebend ist die Untergrenze `schneetage`.
 # Eingabe:  winterwerte Tabelle mit station_id, winter, schneetage, gueltig
 #           parameter   Liste aus parameter.R (min_schneetage, regel_winter,
-#                       regel_fenster)
+#                       regel_fenster, regel_min_gueltig)
 # Ausgabe:  Tabelle, eine Zeile pro Station und Fenster:
 #           station_id, winter (letzter Winter des Fensters),
-#           anteil_schneesicher (0 bis 1), schneesicher (TRUE/FALSE)
+#           winter_gueltig, winter_schneesicher (Anzahl im Fenster),
+#           anteil_schneesicher (0 bis 1), schneesicher (TRUE/FALSE);
+#           beide NA, wenn das Fenster nicht gewertet wird
+hundert_tage_regel <- function(winterwerte, parameter) {
+  pruefe_spalten(winterwerte, c("station_id", "winter", "schneetage",
+                                "gueltig"), "Winterkennzahlen (K4)")
+  doppelt <- count(winterwerte, station_id, winter) |> filter(n > 1)
+  if (nrow(doppelt) > 0) {
+    stop("Winter mehrfach vorhanden: ",
+         paste(doppelt$station_id, doppelt$winter, collapse = ", "),
+         call. = FALSE)
+  }
+  breite <- parameter$regel_fenster
+  grenze <- parameter$regel_winter / parameter$regel_fenster
+
+  winterwerte |>
+    # Fehlende Winter als Zeile ergänzen, damit jedes Fenster wirklich
+    # aufeinanderfolgende Winter umfasst
+    group_by(station_id) |>
+    complete(winter = seq(min(winter), max(winter)),
+             fill = list(gueltig = FALSE)) |>
+    arrange(winter, .by_group = TRUE) |>
+    mutate(
+      zaehlt   = gueltig & !is.na(schneetage),
+      sicher   = zaehlt & ist_schneesicher(schneetage, parameter),
+      # rollsumr: Summe über die letzten `breite` Winter (inkl. dem aktuellen);
+      # die ersten breite - 1 Winter haben noch kein volles Fenster (NA)
+      winter_gueltig      = rollsumr(zaehlt, breite, fill = NA),
+      winter_schneesicher = rollsumr(sicher, breite, fill = NA)) |>
+    ungroup() |>
+    filter(!is.na(winter_gueltig)) |>
+    mutate(
+      gewertet = winter_gueltig >= parameter$regel_min_gueltig,
+      anteil_schneesicher = ifelse(gewertet,
+                                   winter_schneesicher / winter_gueltig,
+                                   NA_real_),
+      # kleine Toleranz, damit z. B. 7/10 sicher als 0,7 zählt
+      schneesicher = anteil_schneesicher >= grenze - 1e-9) |>
+    select(station_id, winter, winter_gueltig, winter_schneesicher,
+           anteil_schneesicher, schneesicher)
+}
 
 
 # --- FA-14 Höhenklassen ------------------------------------------------------

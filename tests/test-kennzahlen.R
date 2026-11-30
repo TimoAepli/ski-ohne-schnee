@@ -1,5 +1,4 @@
 # Tests TC-01 bis TC-10 aus Kapitel 8 der Anforderungsanalyse.
-# Sie schlagen fehl, bis die Funktionen in R/kennzahlen.R geschrieben sind.
 # Winter 1971 = Winter 1970/71. mache_winter() steht in helper-laden.R.
 
 # Setzt die Schneehöhe an einzelnen Tagen
@@ -89,6 +88,43 @@ test_that("TC-10: 6 Winter mit 100 und 4 mit 99 Schneetagen: nicht schneesicher"
   fenster <- ergebnis[ergebnis$winter == 1980, ]
   expect_equal(fenster$anteil_schneesicher, 0.6)
   expect_false(fenster$schneesicher)
+})
+
+test_that("K4 (E5 vorläufig): 8 gültige Winter, Anteil der gültigen", {
+  werte <- zehn_winter(c(rep(100, 6), rep(99, 2), 0, 0))
+  werte$gueltig[9:10] <- FALSE
+  fenster <- hundert_tage_regel(werte, parameter)
+  expect_equal(fenster$winter_gueltig, 8)
+  expect_equal(fenster$anteil_schneesicher, 6 / 8)
+  expect_true(fenster$schneesicher)
+})
+
+test_that("K4 (E5 vorläufig): unter 8 gültigen oder fehlenden Wintern nicht gewertet", {
+  werte <- zehn_winter(rep(120, 10))
+  werte$gueltig[1:3] <- FALSE
+  fenster <- hundert_tage_regel(werte, parameter)
+  expect_true(is.na(fenster$anteil_schneesicher))
+  expect_true(is.na(fenster$schneesicher))
+
+  # Winter 1973 bis 1975 fehlen ganz: zählen als ungültig
+  luecke <- zehn_winter(rep(120, 10))[-(3:5), ]
+  fenster <- hundert_tage_regel(luecke, parameter)
+  expect_equal(fenster$winter, 1980)
+  expect_equal(fenster$winter_gueltig, 7)
+  expect_true(is.na(fenster$schneesicher))
+})
+
+test_that("K1 bis K4: falsche Eingabe führt zu Fehlermeldung", {
+  tage <- mache_winter(1971, 30)
+  expect_error(zaehle_schneetage(select(tage, -hs_cm), parameter), "hs_cm")
+  expect_error(zaehle_schneetage(mutate(tage, hs_cm = "30"), parameter),
+               "Zahlen")
+  expect_error(berechne_vollstaendigkeit(mutate(tage, datum = "1971-01-01"),
+                                         parameter), "Datum")
+  expect_error(ist_schneesicher("100", parameter), "Zahlen")
+  expect_error(hundert_tage_regel(bind_rows(zehn_winter(rep(100, 10)),
+                                            zehn_winter(rep(100, 10))),
+                                  parameter), "mehrfach")
 })
 
 # --- FA-14 Höhenklassen ------------------------------------------------------
