@@ -70,6 +70,13 @@ Quellenangabe. Bis zur Klärung steht in den Grafiken «Quelle: SLF».
 | slf/5SE0_Sedrun_1967.csv | Sedrun | 29.10.1967 | 22.11.2026 |
 | slf/7DI0_Bernina_Diavolezza_1945.csv | Bernina Diavolezza | 01.11.1945 | 22.11.2026 |
 
+### Stationsliste (Höhen)
+
+Die Höhen der SLF-Stationen in `daten/manuell/stationen.csv` stammen aus
+dem Feld `elevation` der öffentlichen Stationsliste der SLF-Messfelder:
+https://measurement-api.slf.ch/public/api/study-plot/stations
+(abgerufen 30.11.2026; Datei nicht abgelegt).
+
 ### Format (gemäss Spaltenbeschreibung «Measurands» des SLF)
 
 | Spalte | Beschreibung | Einheit |

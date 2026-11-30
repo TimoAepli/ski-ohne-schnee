@@ -187,10 +187,14 @@ Nicht belegte Felder bleiben leer.
 Herkunft der Höhen:
 - `hoehe_station_m`: bei MeteoSchweiz Spalte `station_height_masl` in
   `daten/roh/meteoschweiz/meta/ogd-nime_meta_stations.csv`
+  bei SLF Feld `elevation` der SLF-Stationsliste der Messfelder
+  (https://measurement-api.slf.ch/public/api/study-plot/stations,
+  abgerufen 30.11.2026)
 - `hoehe_tal_m`, `hoehe_berg_m`: tiefster und höchster Punkt des ganzen
   Skigebiets laut skiresort.de (abgerufen 30.11.2026), z. B.
   https://www.skiresort.de/skigebiet/elm-im-sernftal/. Bei Arosa gilt der
-  Wert für das ganze verbundene Gebiet Arosa Lenzerheide.
+  Wert für das ganze verbundene Gebiet Arosa Lenzerheide. Für Flumserberg,
+  Sedrun und Bernina Diavolezza ist das Skigebiet noch nicht festgelegt.
 
 ### Rohdaten MeteoSchweiz
 
@@ -386,15 +390,14 @@ Datei und, falls betroffen, im [README](../README.md) nachgeführt.
 | Punkt | Bezug |
 |---|---|
 | K1 bis K4 schreiben (Team) | AP4, TC-01 bis TC-10 |
-| SLF-Daten: Lizenz, verlangte Quellenangabe, Bezugsadresse und Stationsmetadaten (Höhe, Koordinaten) nachtragen; Einlesefunktion erledigt | E2, FA-02 |
-| Höhe der fünf SLF-Stationen in `stationen.csv` (fehlt, Titel zeigen «Höhe unbekannt»; ohne Höhe keine Höhenklasse) | FA-14, T1 |
+| SLF-Daten: Lizenz, verlangte Quellenangabe, Bezugsadresse und Stationsmetadaten (Koordinaten) nachtragen; Einlesefunktion erledigt | E2, FA-02 |
 | ARO und 5AR0: zusammenführen oder eine Reihe wählen (Überlappung geprüft, siehe AE-06) | FA-08 |
 | Behandlung ungültiger Winter im Zehnjahresfenster | E5 |
 | Definition Weihnachtstage | E6 |
 | Februar oder April als Vergleichsfenster zum Dezember | E11 |
 | Quellenangabe SLF für Arosa ab 16.12.2015 | QUELLEN.md |
 | Lizenz für den eigenen Code | – |
-| `bergbahn` und `distanz_km` in `stationen.csv` füllen (Schlüssel zu `wirtschaft.csv`, Messpunkt für die Distanz festlegen) | T1, FA-23 |
+| Skigebiet für 3FB0, 5SE0, 7DI0 festlegen und Höhen nachtragen; `bergbahn` und `distanz_km` in `stationen.csv` füllen (Schlüssel zu `wirtschaft.csv`, Messpunkt für die Distanz festlegen) | T1, FA-23 |
 | Umgang mit ungültigen Wintern in der Trendreihe: `trendtest` verlangt eine lückenlose Reihe; das Paket `trend` rechnet die Sen-Steigung mit gleichen Abständen. Weglassen verzerrt die Abstände, darum vorerst Fehlermeldung | K7, FA-16, E5 |
 | TC-11 und TC-12 auf einem Rechner mit Paket `trend` laufen lassen | FA-16 |
 | Zuordnung genau 2000 m: zu «1500 bis 2000 m» (Wortlaut FA-14 «1500 bis 2000 m», «über 2000 m»); bestätigen | FA-14 |
