@@ -157,6 +157,8 @@ Die Funktionen schreibt das Team; die Tests TC-01 bis TC-10 stehen bereit.
 | Funktion | Zweck |
 |---|---|
 | `hoehenklasse(hoehe_m, grenzen, namen)` | teilt Stationshöhen in Höhenklassen ein (FA-14); genau 1500 m und genau 2000 m gehören zu «1500 bis 2000 m» |
+| `grenze_einer_periode(hoehe, anteil, grenze_anteil)` | Hilfsfunktion zu K5 für eine Periode: Gerade A = a + b·h mit `lm`, Grenzhöhe h\* = (0,7 − a)/b, Spanne und Hinweise |
+| `schneesicherheitsgrenze(anteile, stationen, parameter)` | K5: pro Periode Spanne zwischen höchster nicht schneesicherer und tiefster schneesicherer Station (Hauptresultat) sowie Gerade und Grenzhöhe (nur Illustration); Eingabe `station_id`, `periode`, `anteil_schneesicher` aus K4; Ausgabe passt direkt in G4. Randfälle (alle oder keine Station schneesicher, nur eine Höhe, waagrechte oder fallende Gerade, Grenze ausserhalb der Stationshöhen, Spanne verkehrt) stehen in `hinweis` statt Abbruch; ohne Höhe oder Anteil mit Warnung weggelassen |
 | `saisonrand_anteile(winterwerte, stationen, parameter)` | K6: Schneetage im Dezember und im Vergleichsfenster als Anteil der Fensterlänge, mit Höhenklasse; Fehler bei mehr Schneetagen als Tagen im Fenster |
 
 ### R/statistik.R
@@ -347,7 +349,7 @@ erzeugt kleine künstliche Testdaten.
 |---|---|---|
 | `test-einlesen.R` | TC-14 (fehlende Spalte, Datei, Quelle), `NA` statt 0, Überschneidung, doppelte Tage, Ergänzen fehlender Tage, Messbeginn, Text statt Zahl; SLF: Tagesformat, Sommer als `NA`, TC-14 (Spalte, Datei, fremde Station, Datum) | 14 von 14 bestehen |
 | `test-pruefen.R` | Meldungen der Plausibilitätsprüfung, Datenübersicht | 6 von 6 bestehen |
-| `test-kennzahlen.R` | TC-01 bis TC-10 für K1 bis K4; Höhenklassen (FA-14) | TC-01 bis TC-10 schlagen fehl, bis K1 bis K4 geschrieben sind (gewollt); Höhenklassen 2 von 2 bestehen |
+| `test-kennzahlen.R` | TC-01 bis TC-10 für K1 bis K4; Höhenklassen (FA-14); TC-13 und Randfälle für K5 | TC-01 bis TC-10 schlagen fehl, bis K1 bis K4 geschrieben sind (gewollt); Höhenklassen 2 von 2 und K5 5 von 5 bestehen |
 | `test-statistik.R` | TC-11, TC-12 (Trendtest), Fehlerfälle | alle bestehen (mit Paket `trend`, 30.11.2026); ohne `trend` werden TC-11 und TC-12 übersprungen |
 | `test-grafiken.R` | Export PNG/PDF, Stationsangaben, Sen-Achsenabschnitt, K6-Anteile, G1 bis G6 mit erfundenen Daten: Grafik lässt sich zeichnen, Fehler bei fehlender Spalte, Warnung bei Station ohne Höhe | 13 von 13 bestehen |
 
@@ -430,7 +432,8 @@ Datei und, falls betroffen, im [README](../README.md) nachgeführt.
 | Quellenangabe SLF für Arosa ab 16.12.2015 | QUELLEN.md |
 | Lizenz für den eigenen Code | – |
 | G1 bis G6 in `run_all.R` einbinden, sobald K1 bis K4 laufen; Trendtabelle pro Station und Fenster (mit Achsenabschnitt für G5) erstellen | AP5, FA-27 |
-| K5 Schneesicherheitsgrenze und TC-13 (Eingabe für G4: periode, achsenabschnitt, steigung, grenze_m) | FA-12 |
+| K5 in `run_all.R` einbinden: Anteil pro Station und Periode (erste und letzte zehn Winter, FA-11) aus K4 ableiten | FA-11, FA-12 |
+| K5 «Spanne nicht eindeutig» (nicht schneesichere Station höher als schneesichere): nur Hinweis, Darstellung im Bericht klären | FA-12 |
 | Spalte `schneetage_apr` heisst auch so, wenn E11 auf Februar entschieden wird; dann umbenennen | E11, K6 |
 | Skigebiet für 3FB0, 5SE0, 7DI0 festlegen und Höhen nachtragen; `bergbahn` und `distanz_km` in `stationen.csv` füllen (Schlüssel zu `wirtschaft.csv`, Messpunkt für die Distanz festlegen) | T1, FA-23 |
 | Umgang mit ungültigen Wintern in der Trendreihe: `trendtest` verlangt eine lückenlose Reihe; das Paket `trend` rechnet die Sen-Steigung mit gleichen Abständen. Weglassen verzerrt die Abstände, darum vorerst Fehlermeldung | K7, FA-16, E5 |
