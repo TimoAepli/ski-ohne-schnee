@@ -80,3 +80,24 @@ test_that("berechne_resultate und alle Grafiken laufen mit Testdaten", {
   expect_error(zeichne_g1_station(resultate, test_stationen(), "XYZ",
                                   parameter), "Unbekannte Station")
 })
+
+test_that("Anzeigetabellen: deutsche Spalten, ja/nein und p < 0,001", {
+  expect_equal(ja_nein(c(TRUE, FALSE, NA)), c("ja", "nein", "–"))
+  resultate <- berechne_resultate(zwoelf_winter(), test_stationen(), parameter)
+  k5 <- tabelle_grenze(resultate$grenze)
+  expect_equal(names(k5)[c(1, 5)], c("Periode", "Grenzhöhe Gerade (m)"))
+  t4 <- tabelle_perioden(resultate$perioden, test_stationen())
+  expect_true(all(t4$`Regel erfüllt` %in% c("ja", "nein", "–")))
+  expect_match(t4$`Anteil schneesicher`[!is.na(resultate$perioden$anteil_schneesicher)][1], " %$")
+  trends <- tibble(station_id = c("HOCH", "TIEF"), n = c(30L, 30L),
+                   sen_steigung_jahrzehnt = c(-5, NA),
+                   p_wert = c(0.0001, NA), signifikant = c(TRUE, NA),
+                   hinweis = c(NA, "kein Trend"))
+  t3 <- tabelle_trends(trends, test_stationen())
+  expect_equal(t3$`p-Wert`, c("< 0,001", "–"))
+  expect_equal(t3$Signifikant, c("ja", "–"))
+  expect_false("Fenster" %in% names(t3))
+  rand <- tabelle_trends(mutate(trends, fenster = "Dezember"),
+                         test_stationen())
+  expect_true("Fenster" %in% names(rand))
+})

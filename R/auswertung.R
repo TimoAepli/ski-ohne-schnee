@@ -69,3 +69,58 @@ zeichne_uebersichten <- function(resultate, stationen, parameter) {
                              stationen)
   )
 }
+
+# --- Tabellen zum Anzeigen (Shiny-App und Webseite) --------------------------
+# Diese Funktionen rechnen nichts, sie wählen nur Spalten aus, geben ihnen
+# lesbare Namen und schreiben TRUE/FALSE als «ja»/«nein».
+
+# Zweck:   TRUE/FALSE/NA als Text «ja», «nein» oder «–».
+# Eingabe: x logischer Vektor
+# Ausgabe: Textvektor gleicher Länge
+ja_nein <- function(x) {
+  ifelse(is.na(x), "–", ifelse(x, "ja", "nein"))
+}
+
+# Zweck:   K5-Tabelle (Schneesicherheitsgrenze pro Periode) zum Anzeigen.
+# Eingabe: grenze Ausgabe von schneesicherheitsgrenze()
+# Ausgabe: Tabelle mit deutschen Spaltennamen
+tabelle_grenze <- function(grenze) {
+  grenze |>
+    select(Periode = periode, Stationen = n_stationen,
+           `Höchste nicht schneesichere (m)` = spanne_unten_m,
+           `Tiefste schneesichere (m)` = spanne_oben_m,
+           `Grenzhöhe Gerade (m)` = grenze_m, Hinweis = hinweis)
+}
+
+# Zweck:   T4-Tabelle (erste und letzte zehn Winter) zum Anzeigen.
+# Eingabe: perioden Ausgabe von anteile_perioden(), stationen Stationsliste
+# Ausgabe: Tabelle mit deutschen Spaltennamen, Anteil in Prozent als Text
+tabelle_perioden <- function(perioden, stationen) {
+  perioden |>
+    left_join(select(stationen, station_id, station_name, hoehe_station_m),
+              by = "station_id") |>
+    mutate(anteil = ifelse(is.na(anteil_schneesicher), "–",
+                           paste0(round(anteil_schneesicher * 100), " %")),
+           schneesicher = ja_nein(schneesicher)) |>
+    select(Periode = periode, Station = station_name, Kürzel = station_id,
+           `Höhe (m)` = hoehe_station_m, `Anteil schneesicher` = anteil,
+           `Regel erfüllt` = schneesicher)
+}
+
+# Zweck:   Trendtabelle (T3 oder Saisonränder) zum Anzeigen.
+# Eingabe: trends Ausgabe von trends_pro_gruppe(), stationen Stationsliste
+# Ausgabe: Tabelle mit deutschen Spaltennamen; Spalte Fenster nur, wenn
+#          die Trends pro Teilfenster gerechnet wurden
+tabelle_trends <- function(trends, stationen) {
+  trends |>
+    left_join(select(stationen, station_id, station_name), by = "station_id") |>
+    mutate(signifikant = ja_nein(signifikant),
+           p_wert = ifelse(is.na(p_wert), "–",
+                           ifelse(p_wert < 0.001, "< 0,001",
+                                  format(round(p_wert, 3),
+                                         decimal.mark = ",")))) |>
+    select(Station = station_name, Kürzel = station_id, any_of("fenster"),
+           Winter = n, `Sen-Steigung pro Jahrzehnt` = sen_steigung_jahrzehnt,
+           `p-Wert` = p_wert, Signifikant = signifikant, Hinweis = hinweis) |>
+    rename(any_of(c(Fenster = "fenster")))
+}
