@@ -208,8 +208,11 @@ zeichne_schneetage_verlauf <- function(winter_station, trend, titel, quelle,
     trend_text <- if (is.na(trend$p_wert)) {
       trend$hinweis
     } else {
+      # sehr kleine p-Werte als "p < 0,001" statt "p = 0,000"
+      p_text <- if (trend$p_wert < 0.001) "p < 0,001" else
+        paste("p =", zahl_text(trend$p_wert, 3))
       paste0(zahl_text(trend$sen_steigung_jahrzehnt),
-             " Schneetage pro Jahrzehnt, p = ", zahl_text(trend$p_wert, 3))
+             " Schneetage pro Jahrzehnt, ", p_text)
     }
     untertitel <- paste0(untertitel, "; Sen-Trend: ", trend_text)
   }
@@ -364,7 +367,9 @@ zeichne_saisonraender <- function(anteile, stationen, trends = NULL) {
          subtitle = "Nur gültige Winter; Anteil = Schneetage / Tage im Fenster",
          x = "Winter (Jahr des Januars)", y = "Anteil Schneetage",
          caption = quellenangabe(daten$quelle)) +
-    grafikstil()
+    grafikstil() +
+    # Höhenklassen waagrecht, damit sie nicht abgeschnitten werden
+    theme(strip.text.y = element_text(angle = 0))
 }
 
 # Zweck:   G6 – Sen-Steigung pro Station gegen Stationshöhe; gefüllt =
