@@ -18,6 +18,8 @@ website:
         text: Start
       - href: stationen.qmd
         text: Stationen
+      - href: kennzahlen.qmd
+        text: Kennzahlen
       - href: interaktiv.qmd
         text: Schneehöhe interaktiv
   page-footer:

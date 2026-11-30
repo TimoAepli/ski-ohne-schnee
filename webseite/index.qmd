@@ -38,8 +38,12 @@ unter [Stationen](stationen.qmd).
 ## Stand
 
 - Eingelesen und geprüft: Tageswerte der MeteoSchweiz und des SLF
-- Folgt: Kennzahlen K1 bis K4 (Schneetage, Vollständigkeit, schneesichere
-  Winter, 100-Tage-Regel), Trends und Wirtschaftsdaten
+- Gerechnet: Kennzahlen K1 bis K7 (Schneetage, Vollständigkeit,
+  schneesichere Winter, 100-Tage-Regel, Schneesicherheitsgrenze,
+  Saisonränder, Trends), Grafiken G1 bis G6 unter
+  [Kennzahlen](kennzahlen.qmd)
+- Noch offen: Entscheide E5 (ungültige Winter) und E11 (Vergleichsmonat),
+  Wirtschaftsdaten
 
 Stand der Daten: `r format(max(tage$datum), "%d.%m.%Y")`.
 Quellen: MeteoSchweiz, SLF.

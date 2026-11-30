@@ -1,0 +1,152 @@
+---
+title: "Kennzahlen"
+---
+
+```{r}
+#| label: laden
+source("_laden.R")
+
+# Tabellen: leere Felder als «–», Dezimalkomma
+options(knitr.kable.NA = "–")
+komma <- list(decimal.mark = ",")
+
+# Stationen ohne Trend (ungültige oder fehlende Winter), für den Text unten
+ohne_trend <- resultate$trends |>
+  filter(is.na(sen_steigung)) |>
+  left_join(stationen, by = "station_id")
+```
+
+Diese Seite zeigt die Kennzahlen und Grafiken G1 bis G6. Sie werden mit
+denselben Funktionen gerechnet wie in `run_all.R`. Ausgewertet werden die
+Winter ab `r parameter$start_winter`. Ein Winter dauert vom
+`r parameter$saison_beginn_tag`.`r parameter$saison_beginn_monat`. bis zum
+`r parameter$saison_ende_tag`.`r parameter$saison_ende_monat`. Ein
+Schneetag hat mindestens `r parameter$schwellenwert_cm` cm Schnee.
+
+## Schneetage pro Winter
+
+G1 zeigt für jede Station die Schneetage pro Winter mit der Trendgerade nach
+Sen. Leere Punkte sind ungültige Winter (zu viele Tage ohne Messwert).
+
+```{r}
+#| label: g1
+#| results: asis
+cat("::: {.panel-tabset}\n\n")
+for (id in stationen$station_id) {
+  # Name und Kürzel, weil zwei Stationen Arosa heissen
+  cat("### ", stationen$station_name[stationen$station_id == id], " (", id,
+      ")\n\n", sep = "")
+  print(zeichne_g1_station(resultate, stationen, id, parameter))
+  cat("\n\n")
+}
+cat(":::\n\n")
+```
+
+G2 zeigt die Schneetage aller Stationen und Winter auf einen Blick, die
+höchste Station oben. Graue Felder sind ungültige Winter.
+
+```{r}
+#| label: g2
+#| fig-height: 5.5
+uebersichten$g2
+```
+
+## 100-Tage-Regel
+
+Ein Winter ist schneesicher, wenn er mindestens
+`r parameter$min_schneetage` Schneetage hat. Eine Station gilt als
+schneesicher, wenn in `r parameter$regel_winter` von
+`r parameter$regel_fenster` aufeinanderfolgenden Wintern genug Schnee lag.
+G3 zeigt diesen Anteil im gleitenden Zehnjahresfenster.
+
+::: {.callout-warning}
+Vorläufige Regel (Entscheid E5 noch offen): Ein Fenster wird nur gewertet,
+wenn mindestens `r parameter$regel_min_gueltig` seiner Winter gültig sind.
+Der Anteil bezieht sich dann auf die gültigen Winter.
+:::
+
+```{r}
+#| label: g3
+#| fig-height: 5.5
+uebersichten$g3
+```
+
+G4 vergleicht die ersten und die letzten zehn Winter: Anteil
+schneesicherer Winter gegen die Höhe der Station.
+
+```{r}
+#| label: g4
+uebersichten$g4
+```
+
+### Schneesicherheitsgrenze (K5)
+
+Die Spanne liegt zwischen der höchsten nicht schneesicheren und der
+tiefsten schneesicheren Station. Die Grenzhöhe der Gerade ist dort, wo die
+Gerade durch alle Stationen den Anteil
+`r parameter$regel_winter`/`r parameter$regel_fenster` erreicht. Die
+Spalte «Hinweis» nennt, wenn eine Angabe unsicher ist.
+
+```{r}
+#| label: k5
+tabelle_grenze(resultate$grenze) |>
+  knitr::kable(digits = 0, format.args = komma)
+```
+
+::: {.callout-note collapse="true"}
+## Tabelle T4: Anteil schneesicherer Winter pro Station und Periode
+
+```{r}
+#| label: t4
+tabelle_perioden(resultate$perioden, stationen) |>
+  knitr::kable()
+```
+:::
+
+## Trends und Saisonränder
+
+G6 zeigt, wie stark die Schneetage pro Jahrzehnt zu- oder abnehmen, gegen
+die Höhe der Station. Gefüllte Punkte sind signifikante Trends
+(Mann-Kendall-Test, Signifikanzniveau
+`r format(parameter$signifikanzniveau, decimal.mark = ",")`).
+
+```{r}
+#| label: g6
+uebersichten$g6
+```
+
+```{r}
+#| label: ohne-trend
+#| results: asis
+if (nrow(ohne_trend) > 0) {
+  cat("Ohne Trend, weil ungültige oder fehlende Winter in der Reihe liegen",
+      "(Entscheid E5 offen):",
+      paste(ohne_trend$station_name, collapse = ", "), "\n\n")
+}
+```
+
+```{r}
+#| label: trends
+tabelle_trends(resultate$trends, stationen) |>
+  knitr::kable(digits = 1, format.args = komma)
+```
+
+G5 zeigt den Anteil der Schneetage im Dezember und im
+`r parameter$rand_vergleich_name` (Vergleichsmonat noch offen, Entscheid
+E11), mit Trendgerade.
+
+```{r}
+#| label: g5
+#| fig-height: 9
+uebersichten$g5
+```
+
+::: {.callout-note collapse="true"}
+## Tabelle: Trends der Saisonränder
+
+```{r}
+#| label: trends-rand
+tabelle_trends(resultate$trends_rand, stationen) |>
+  knitr::kable(digits = 3, format.args = komma)
+```
+:::
