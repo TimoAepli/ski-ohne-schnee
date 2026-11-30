@@ -50,3 +50,25 @@ trendtest <- function(werte, parameter) {
          signifikant = mk$p.value < parameter$signifikanzniveau,
          hinweis = NA_character_)
 }
+
+# Zweck:   Achsenabschnitt der Sen-Geraden nach Conover: Median von
+#          (Wert − Steigung × Winter). Das Paket `trend` liefert nur die
+#          Steigung; für die Trendgerade in G1 braucht es auch diesen Wert.
+# Eingabe: winter    Jahre der Winter (Zahlen)
+#          werte     ein Wert pro Winter, gleich lang, ohne NA
+#          steigung  Sen-Steigung pro Winter (eine Zahl, aus trendtest())
+# Ausgabe: eine Zahl a; die Gerade lautet werte ≈ a + steigung · winter
+sen_achsenabschnitt <- function(winter, werte, steigung) {
+  if (!is.numeric(winter) || !is.numeric(werte) || !is.numeric(steigung)) {
+    stop("sen_achsenabschnitt braucht Zahlen.", call. = FALSE)
+  }
+  if (length(winter) != length(werte) || length(werte) == 0) {
+    stop("sen_achsenabschnitt: winter und werte müssen gleich lang und ",
+         "nicht leer sein.", call. = FALSE)
+  }
+  if (length(steigung) != 1 || anyNA(c(winter, werte, steigung))) {
+    stop("sen_achsenabschnitt: genau eine Steigung und keine NA erlaubt.",
+         call. = FALSE)
+  }
+  median(werte - steigung * winter)
+}

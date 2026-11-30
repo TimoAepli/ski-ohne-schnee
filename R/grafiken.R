@@ -156,3 +156,89 @@ ohne_hoehe_weglassen <- function(tabelle, grafik) {
   }
   filter(tabelle, !is.na(hoehe_station_m))
 }
+
+
+# --- G1 und G2 ---------------------------------------------------------------
+
+# Zweck:   Zahl mit Dezimalkomma für Beschriftungen, z. B. -3.25 -> "-3,3".
+# Eingabe: x Zahl, stellen Nachkommastellen
+# Ausgabe: Text
+zahl_text <- function(x, stellen = 1) {
+  formatC(x, format = "f", digits = stellen, decimal.mark = ",")
+}
+
+# Zweck:   G1 – Schneetage pro Winter einer Station, Linie bei der Mindestzahl
+#          Schneetage und Sen-Trendgerade über die gültigen Winter. Ungültige
+#          Winter erscheinen als leere Kreise.
+# Eingabe: winter_station Winterkennzahlen einer Station
+#                         (station_id, winter, schneetage, gueltig)
+#          trend     NULL oder eine Zeile aus trendtest(), gerechnet über die
+#                    gültigen Winter in zeitlicher Reihenfolge
+#          titel, quelle (z. B. "SLF"), parameter (min_schneetage)
+# Ausgabe: ggplot-Objekt
+zeichne_schneetage_verlauf <- function(winter_station, trend, titel, quelle,
+                                       parameter) {
+  pruefe_spalten(winter_station, c("station_id", "winter", "schneetage",
+                                   "gueltig"), "Winterkennzahlen (G1)")
+  if (length(unique(winter_station$station_id)) != 1) {
+    stop("G1 zeichnet genau eine Station.", call. = FALSE)
+  }
+  daten <- mutate(winter_station,
+                  status = ifelse(gueltig %in% TRUE, "gültig", "ungültig"))
+  gueltige <- filter(daten, status == "gültig", !is.na(schneetage))
+
+  grafik <- ggplot(daten, aes(x = winter, y = schneetage)) +
+    geom_hline(yintercept = parameter$min_schneetage, linetype = "dashed",
+               colour = grafikfarben[2]) +
+    geom_line(data = gueltige, colour = "grey60") +
+    geom_point(aes(shape = status), colour = grafikfarben[1], size = 2,
+               na.rm = TRUE) +
+    scale_shape_manual(values = c("gültig" = 16, "ungültig" = 1),
+                       name = NULL, drop = FALSE)
+
+  untertitel <- paste0("Gestrichelt: ", parameter$min_schneetage,
+                       " Schneetage")
+  if (!is.null(trend) && nrow(gueltige) > 0) {
+    steigung <- trend$sen_steigung
+    a <- sen_achsenabschnitt(gueltige$winter, gueltige$schneetage, steigung)
+    gerade <- tibble(winter = range(gueltige$winter)) |>
+      mutate(schneetage = a + steigung * winter)
+    grafik <- grafik + geom_line(data = gerade, colour = "black",
+                                 linewidth = 0.8)
+    trend_text <- if (is.na(trend$p_wert)) {
+      trend$hinweis
+    } else {
+      paste0(zahl_text(trend$sen_steigung_jahrzehnt),
+             " Schneetage pro Jahrzehnt, p = ", zahl_text(trend$p_wert, 3))
+    }
+    untertitel <- paste0(untertitel, "; Sen-Trend: ", trend_text)
+  }
+  grafik +
+    labs(title = titel, subtitle = untertitel, x = "Winter (Jahr des Januars)",
+         y = "Schneetage", caption = quellenangabe(quelle)) +
+    grafikstil()
+}
+
+# Zweck:   G2 – Heatmap Station × Winter, Farbe = Schneetage. Stationen nach
+#          Höhe sortiert (oben die höchste), ungültige Winter grau.
+# Eingabe: winterwerte Winterkennzahlen aller Stationen
+#                      (station_id, winter, schneetage, gueltig)
+#          stationen   Stationsliste (aus lies_stationen)
+# Ausgabe: ggplot-Objekt
+zeichne_schneetage_heatmap <- function(winterwerte, stationen) {
+  pruefe_spalten(winterwerte, c("station_id", "winter", "schneetage",
+                                "gueltig"), "Winterkennzahlen (G2)")
+  daten <- mit_stationsangaben(winterwerte, stationen) |>
+    mutate(farbe = ifelse(gueltig %in% TRUE, schneetage, NA))
+
+  ggplot(daten, aes(x = winter, y = station, fill = farbe)) +
+    geom_tile() +
+    scale_fill_gradient(low = "#DEEBF7", high = "#08306B",
+                        na.value = "grey80", name = "Schneetage") +
+    labs(title = "Schneetage pro Winter und Station",
+         subtitle = "Stationen nach Höhe sortiert; grau: ungültiger Winter",
+         x = "Winter (Jahr des Januars)", y = NULL,
+         caption = quellenangabe(daten$quelle)) +
+    grafikstil() +
+    theme(panel.grid = element_blank())
+}

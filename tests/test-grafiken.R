@@ -55,3 +55,47 @@ test_that("ohne_hoehe_weglassen warnt und lässt Station ohne Höhe weg", {
   expect_warning(ergebnis <- ohne_hoehe_weglassen(tabelle, "G9"), "MITTE")
   expect_equal(ergebnis$station_id, "TIEF")
 })
+
+# Zweck:   Künstliche Winterkennzahlen: 10 Winter pro Station, Schneetage
+#          nehmen pro Winter um 2 ab, der dritte Winter ist ungültig.
+# Eingabe: stationen (Kürzel)
+# Ausgabe: Tabelle wie Tabelle 3 der Anforderungsanalyse
+beispiel_winter <- function(stationen = c("TIEF", "HOCH")) {
+  tidyr::expand_grid(station_id = stationen, winter = 1971:1980) |>
+    mutate(schneetage = 120 - 2 * (winter - 1971),
+           schneetage_dez = 20, schneetage_apr = 5,
+           gueltig = winter != 1973)
+}
+
+test_that("sen_achsenabschnitt: Gerade 2·Winter − 3900 wird genau getroffen", {
+  winter <- 1971:1980
+  expect_equal(sen_achsenabschnitt(winter, 2 * winter - 3900, 2), -3900)
+  expect_error(sen_achsenabschnitt(winter, 1:3, 2), "gleich lang")
+  expect_error(sen_achsenabschnitt(winter, c(NA, 2:10), 2), "NA")
+})
+
+test_that("G1 zeichnet mit und ohne Trend, bricht bei falscher Eingabe ab", {
+  daten <- beispiel_winter("TIEF")
+  trend <- tibble(sen_steigung = -2, sen_steigung_jahrzehnt = -20,
+                  p_wert = 0.001, hinweis = NA_character_)
+  expect_true(laesst_sich_zeichnen(
+    zeichne_schneetage_verlauf(daten, trend, "Test", "SLF", parameter)))
+  expect_true(laesst_sich_zeichnen(
+    zeichne_schneetage_verlauf(daten, NULL, "Test", "SLF", parameter)))
+  ohne_trend <- mutate(trend, p_wert = NA, hinweis = "kein Trend berechenbar")
+  grafik <- zeichne_schneetage_verlauf(daten, ohne_trend, "Test", "SLF",
+                                       parameter)
+  expect_match(grafik$labels$subtitle, "kein Trend berechenbar")
+  expect_error(zeichne_schneetage_verlauf(select(daten, -gueltig), NULL,
+                                          "Test", "SLF", parameter), "gueltig")
+  expect_error(zeichne_schneetage_verlauf(beispiel_winter(), NULL, "Test",
+                                          "SLF", parameter), "eine Station")
+})
+
+test_that("G2 zeichnet, ungültige Winter ohne Farbwert", {
+  grafik <- zeichne_schneetage_heatmap(beispiel_winter(), beispiel_stationen())
+  expect_true(laesst_sich_zeichnen(grafik))
+  expect_true(all(is.na(grafik$data$farbe[grafik$data$winter == 1973])))
+  expect_error(zeichne_schneetage_heatmap(select(beispiel_winter(), -winter),
+                                          beispiel_stationen()), "winter")
+})
