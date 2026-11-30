@@ -1,7 +1,8 @@
 # run_all.R
 # Startet die ganze Kette. Aufruf aus dem Projektordner: Rscript run_all.R
-# Bisher: Stationen laden, Tageswerte einlesen, prüfen, Übersicht und
-# Kontrollgrafiken schreiben. Kennzahlen und Trends folgen.
+# Stationen laden, Tageswerte einlesen, prüfen, Übersicht und
+# Kontrollgrafiken schreiben, dann Kennzahlen K1 bis K7 rechnen und die
+# Tabellen T2 bis T4 sowie die Grafiken G1 bis G6 speichern.
 
 if (!file.exists("R/parameter.R")) {
   stop("run_all.R muss aus dem Projektordner gestartet werden.", call. = FALSE)
@@ -10,7 +11,10 @@ if (!file.exists("R/parameter.R")) {
 source("R/parameter.R", encoding = "UTF-8")
 source("R/einlesen.R", encoding = "UTF-8")
 source("R/pruefen.R", encoding = "UTF-8")
+source("R/kennzahlen.R", encoding = "UTF-8")
+source("R/statistik.R", encoding = "UTF-8")
 source("R/grafiken.R", encoding = "UTF-8")
+source("R/auswertung.R", encoding = "UTF-8")
 
 # Ausgabeordner anlegen (daten/roh/ wird nie beschrieben)
 for (ordner in c("daten/aufbereitet", "ausgabe/tabellen", "ausgabe/grafiken")) {
@@ -44,5 +48,34 @@ for (i in seq_len(nrow(stationen))) {
   grafik <- zeichne_schneehoehenreihe(filter(tage, station_id == id), titel)
   ggsave(file.path("ausgabe/grafiken", paste0("schneehoehe_", id, ".png")),
          grafik, width = 25, height = 12, units = "cm", dpi = 300)
+}
+
+# 5. Kennzahlen und Trends (K1 bis K7), Funktionen aus R/auswertung.R
+resultate <- berechne_resultate(tage, stationen, parameter)
+write_csv(resultate$winter, "daten/aufbereitet/winterkennzahlen.csv", na = "")
+write_csv(resultate$fenster, "ausgabe/tabellen/regel_fenster.csv", na = "")
+write_csv(resultate$perioden, "ausgabe/tabellen/hundert_tage_regel.csv",
+          na = "")
+write_csv(resultate$grenze, "ausgabe/tabellen/schneesicherheitsgrenze.csv",
+          na = "")
+write_csv(resultate$trends, "ausgabe/tabellen/trends_schneetage.csv", na = "")
+write_csv(resultate$trends_rand, "ausgabe/tabellen/trends_saisonraender.csv",
+          na = "")
+message("Winterkennzahlen: ", nrow(resultate$winter), " Winter, davon ",
+        sum(resultate$winter$gueltig), " gültig")
+ohne_trend <- filter(resultate$trends, is.na(sen_steigung))
+if (nrow(ohne_trend) > 0) {
+  message("Kein Trend (ungültige Winter in der Reihe): ",
+          paste(ohne_trend$station_id, collapse = ", "))
+}
+
+# 6. Grafiken G1 (pro Station) und G2 bis G6, je als PNG und PDF
+for (id in stationen$station_id) {
+  speichere_grafik(zeichne_g1_station(resultate, stationen, id, parameter),
+                   paste0("g1_schneetage_", id))
+}
+uebersichten <- zeichne_uebersichten(resultate, stationen, parameter)
+for (name in names(uebersichten)) {
+  speichere_grafik(uebersichten[[name]], name)
 }
 message("Fertig.")
