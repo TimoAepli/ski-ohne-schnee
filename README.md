@@ -55,9 +55,9 @@ mindestens 7 von 10 aufeinanderfolgenden Wintern schneesicher sind.
 |---|---|---|
 | AP1–AP3 | Stationen, Projektgerüst, Einlesen und Prüfen der MeteoSchweiz- und SLF-Daten | erledigt (SLF: Lizenz offen) |
 | AP4 | Kennzahlen K1 bis K4, Höhenklassen | K1 bis K4 und Höhenklassen (FA-14) erledigt, TC-01 bis TC-10 bestehen; Behandlung ungültiger Winter im Fenster vorläufig (E5) |
-| AP5 | Trendtest (FA-16), Grafiken G1 bis G6 | Trendtest mit TC-11, TC-12 erledigt; Schneesicherheitsgrenze K5 mit TC-13 erledigt; Grundgerüst G1 bis G6 mit Export erledigt, in `run_all.R` und Shiny-App eingebunden; Webseite offen |
+| AP5 | Trendtest (FA-16), Grafiken G1 bis G6 | Trendtest mit TC-11, TC-12 erledigt; Schneesicherheitsgrenze K5 mit TC-13 erledigt; Grundgerüst G1 bis G6 mit Export erledigt, in `run_all.R`, Shiny-App und Webseite eingebunden |
 | AP6–AP8 | Sensitivität, Wirtschaftsdaten, Grafiken G7 bis G10 | offen |
-| Webseite | Statische Quarto-Seite mit Stationen und interaktiver Grafik | online |
+| Webseite | Statische Quarto-Seite mit Stationen, Kennzahlen (G1 bis G6, K5, Trends) und interaktiver Grafik | online |
 
 Ausgewertete Stationen: MeteoSchweiz Elm (958 m) und Arosa (1878 m),
 Schneehöhe ab 1949; SLF Braunwald (1310 m), Flumserberg (1310 m), Arosa (1845 m), Sedrun
@@ -90,7 +90,7 @@ Rscript run_all.R
 | Auswertung | `Rscript run_all.R` | `daten/aufbereitet/`, `ausgabe/tabellen/`, `ausgabe/grafiken/` |
 | Tests | `Rscript -e "testthat::test_dir('tests')"` | Testbericht in der Konsole |
 | Lokale App | `Rscript -e "shiny::runApp()"` | Shiny-Oberfläche im Browser: Schneehöhe, Lücken, Auffälligkeiten, Schneetage (G1, G2), 100-Tage-Regel (G3, G4, K5), Trends und Saisonränder (G5, G6) |
-| Webseite ansehen | `quarto preview webseite` | Vorschau im Browser, lädt bei Änderungen neu |
+| Webseite ansehen | `quarto preview webseite` | Vorschau im Browser, lädt bei Änderungen neu; Seiten Start, Stationen, Kennzahlen, Schneehöhe interaktiv |
 | Webseite bauen | `quarto render webseite` | `webseite/_site/` |
 
 Die öffentliche Webseite baut GitHub bei jedem Push auf `master`

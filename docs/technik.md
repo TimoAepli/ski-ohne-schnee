@@ -184,13 +184,17 @@ K6 und Höhenklassen.
 ### R/auswertung.R
 
 Verbindet die Funktionen zu den Resultaten, die `run_all.R` speichert und
-`app.R` anzeigt; rechnet nichts Eigenes.
+`app.R` und die Webseite anzeigen; rechnet nichts Eigenes.
 
 | Funktion | Zweck |
 |---|---|
 | `berechne_resultate(tage, stationen, parameter)` | Liste mit `winter`, `fenster`, `perioden`, `grenze` (K5), `trends`, `raender` (K6), `trends_rand` |
 | `zeichne_g1_station(resultate, stationen, id, parameter)` | G1 für eine Station, Trendgerade nur, wenn ein Trend berechnet wurde |
 | `zeichne_uebersichten(resultate, stationen, parameter)` | Liste mit G2 bis G6; Reihen ohne Trend in G5 und G6 weggelassen |
+| `ja_nein(x)` | TRUE/FALSE/NA als «ja», «nein», «–» |
+| `tabelle_grenze(grenze)` | K5-Tabelle mit deutschen Spaltennamen zum Anzeigen |
+| `tabelle_perioden(perioden, stationen)` | T4-Tabelle: Anteil in Prozent, Regel erfüllt ja/nein |
+| `tabelle_trends(trends, stationen)` | Trendtabelle (T3 oder Saisonränder); p-Wert als Text, «< 0,001» bei sehr kleinen Werten |
 
 ### R/parameter.R
 
@@ -336,9 +340,10 @@ Statische Webseite mit [Quarto](https://quarto.org/). R rechnet beim
 | Datei | Inhalt |
 |---|---|
 | `webseite/_quarto.yml` | Menü, Aussehen, SVG als Grafikformat, Fusszeile mit Quellenangabe |
-| `webseite/_laden.R` | gemeinsamer Start aller Seiten: Funktionen aus `R/` laden, Daten einlesen |
+| `webseite/_laden.R` | gemeinsamer Start aller Seiten: Funktionen aus `R/` laden, Daten einlesen, `berechne_resultate()` und `zeichne_uebersichten()` aufrufen |
 | `webseite/index.qmd` | Startseite: Zweck, Stationsliste, Stand |
 | `webseite/stationen.qmd` | pro Station Registerkarten: Schneehöhe, Datenlücken, Auffälligkeiten (ggplot2 als SVG) |
+| `webseite/kennzahlen.qmd` | Kennzahlen: G1 pro Station in Registerkarten, G2; 100-Tage-Regel mit G3, G4, Tabelle K5 und T4; Trends mit G6, T3, G5 und Trends der Saisonränder. Werte aus `parameter` im Text, Hinweis zu E5 und E11 |
 | `webseite/interaktiv.qmd` | interaktive Grafik: Station, Zeitraum, Tooltip (Observable JS) |
 | `webseite/_site/` | gebaute Seite, nicht im Repo |
 
@@ -366,6 +371,8 @@ flowchart LR
 - Workflow: [.github/workflows/pages.yml](../.github/workflows/pages.yml)
 - Zwei Jobs, weil das Veröffentlichen im selben Job das hochgeladene Paket
   zeitweise nicht fand
+- Installierte R-Pakete: readr, dplyr, tidyr, lubridate, ggplot2, zoo,
+  trend, knitr, rmarkdown (lubridate, zoo und trend für die Kennzahlen)
 - R-Pakete werden zwischengespeichert; ein Lauf dauert rund zweieinhalb
   Minuten
 - Voraussetzung im Repo: Settings → Pages → Source «GitHub Actions»
@@ -381,7 +388,7 @@ erzeugt kleine künstliche Testdaten.
 | `test-pruefen.R` | Meldungen der Plausibilitätsprüfung, Datenübersicht | 6 von 6 bestehen |
 | `test-kennzahlen.R` | TC-01 bis TC-10 für K1 bis K4; K4 mit ungültigen und fehlenden Wintern (E5 vorläufig); Fehleingaben K1 bis K4; Höhenklassen (FA-14); TC-13 und Randfälle für K5 | alle 20 Tests bestehen (62 Prüfungen) |
 | `test-statistik.R` | TC-11, TC-12 (Trendtest), Fehlerfälle | alle bestehen (mit Paket `trend`, 30.11.2026); ohne `trend` werden TC-11 und TC-12 übersprungen |
-| `test-auswertung.R` | Teilfenster, Winterkennzahlen, Vergleichsperioden, Trends pro Gruppe (Lücke ergibt Hinweis), `berechne_resultate` und alle Grafiken mit Testdaten | 5 von 5 bestehen (30 Prüfungen) |
+| `test-auswertung.R` | Teilfenster, Winterkennzahlen, Vergleichsperioden, Trends pro Gruppe (Lücke ergibt Hinweis), `berechne_resultate` und alle Grafiken mit Testdaten, Anzeigetabellen | 6 von 6 bestehen (38 Prüfungen) |
 | `test-grafiken.R` | Export PNG/PDF, Stationsangaben, Sen-Achsenabschnitt, K6-Anteile, G1 bis G6 mit erfundenen Daten: Grafik lässt sich zeichnen, Fehler bei fehlender Spalte, Warnung bei Station ohne Höhe | 13 von 13 bestehen |
 
 Ausführen: `Rscript -e "testthat::test_dir('tests')"`
@@ -470,11 +477,9 @@ Datei und, falls betroffen, im [README](../README.md) nachgeführt.
 | Februar oder April als Vergleichsfenster zum Dezember | E11 |
 | Quellenangabe SLF für Arosa ab 16.12.2015 | QUELLEN.md |
 | Lizenz für den eigenen Code | – |
-| G1 bis G6 auf der Webseite zeigen | AP5 |
 | K5 1971–1980: «Spanne nicht eindeutig» (Sedrun 1413 m nicht schneesicher, Flumserberg 1310 m schneesicher); Darstellung im Bericht klären | FA-12 |
-| K5 in `run_all.R` einbinden: Anteil pro Station und Periode (erste und letzte zehn Winter, FA-11) aus K4 ableiten | FA-11, FA-12 |
-| K5 «Spanne nicht eindeutig» (nicht schneesichere Station höher als schneesichere): nur Hinweis, Darstellung im Bericht klären | FA-12 |
 | Spalte `schneetage_apr` heisst auch so, wenn E11 auf Februar entschieden wird; dann umbenennen | E11, K6 |
 | Skigebiet für 3FB0, 5SE0, 7DI0 festlegen und Höhen nachtragen; `bergbahn` und `distanz_km` in `stationen.csv` füllen (Schlüssel zu `wirtschaft.csv`, Messpunkt für die Distanz festlegen) | T1, FA-23 |
 | Umgang mit ungültigen Wintern in der Trendreihe: `trendtest` verlangt eine lückenlose Reihe; das Paket `trend` rechnet die Sen-Steigung mit gleichen Abständen. Weglassen verzerrt die Abstände, darum vorerst kein Trend mit Hinweis (`trends_pro_gruppe`); betrifft 7DI0 (ein ungültiger Winter) | K7, FA-16, E5 |
+| Saisonränder April: Sen-Steigung bei allen Stationen genau 0, obwohl der Mann-Kendall-Test signifikant ist. Ursache: viele gleiche Werte (Anteil oft 0 oder 1), der Median der Steigungen ist dann 0. Kein Rechenfehler; Darstellung in G5 und im Bericht klären | K6, K7 |
 | Zuordnung genau 2000 m: zu «1500 bis 2000 m» (Wortlaut FA-14 «1500 bis 2000 m», «über 2000 m»); bestätigen | FA-14 |
