@@ -63,7 +63,9 @@ flowchart LR
   subgraph R["R-Funktionen (R/)"]
     ein["einlesen.R<br>Tagesformat"]
     pru["pruefen.R<br>Plausibilität, Übersicht"]
-    ken["kennzahlen.R<br>K1–K4 (in Arbeit)"]
+    ken["kennzahlen.R<br>K1–K6"]
+    sta["statistik.R<br>Trend K7"]
+    ausw["auswertung.R<br>alle Resultate"]
     gra["grafiken.R<br>ggplot2"]
   end
 
@@ -72,9 +74,11 @@ flowchart LR
   st --> ein
   par --> ein & pru & ken & gra
   ein --> pru --> gra
-  ein --> ken --> gra
+  ein --> ken --> ausw
+  sta --> ausw --> gra
 
   ein --> run["run_all.R"]
+  ausw --> run & app
   run --> aus["daten/aufbereitet/<br>ausgabe/"]
   ein --> web["webseite/ (Quarto)"]
   ein --> app["app.R (Shiny, lokal)"]
@@ -164,6 +168,9 @@ K6 und Höhenklassen.
 | `hoehenklasse(hoehe_m, grenzen, namen)` | teilt Stationshöhen in Höhenklassen ein (FA-14); genau 1500 m und genau 2000 m gehören zu «1500 bis 2000 m» |
 | `grenze_einer_periode(hoehe, anteil, grenze_anteil)` | Hilfsfunktion zu K5 für eine Periode: Gerade A = a + b·h mit `lm`, Grenzhöhe h\* = (0,7 − a)/b, Spanne und Hinweise |
 | `schneesicherheitsgrenze(anteile, stationen, parameter)` | K5: pro Periode Spanne zwischen höchster nicht schneesicherer und tiefster schneesicherer Station (Hauptresultat) sowie Gerade und Grenzhöhe (nur Illustration); Eingabe `station_id`, `periode`, `anteil_schneesicher` aus K4; Ausgabe passt direkt in G4. Randfälle (alle oder keine Station schneesicher, nur eine Höhe, waagrechte oder fallende Gerade, Grenze ausserhalb der Stationshöhen, Spanne verkehrt) stehen in `hinweis` statt Abbruch; ohne Höhe oder Anteil mit Warnung weggelassen |
+| `zaehle_teilfenster(tage, monat, beginn_tag, ende_tag, parameter)` | Schneetage in einem Teilfenster innerhalb eines Monats (FA-13), z. B. Dezember oder 1. bis 15. April; fehlende Tage zählen nicht |
+| `winterkennzahlen(tage, parameter)` | Tabelle 3 (T2): K1, K2, K3 und `schneetage_dez`, `schneetage_apr` pro Station und Winter ab `start_winter` |
+| `anteile_perioden(fenster, parameter)` | wählt aus K4 die ersten und die letzten zehn Winter (FA-11, T4); Spalte `periode` z. B. «1971–1980»; Eingabe für K5 und G4 |
 | `saisonrand_anteile(winterwerte, stationen, parameter)` | K6: Schneetage im Dezember und im Vergleichsfenster als Anteil der Fensterlänge, mit Höhenklasse; Fehler bei mehr Schneetagen als Tagen im Fenster |
 
 ### R/statistik.R
@@ -172,6 +179,18 @@ K6 und Höhenklassen.
 |---|---|
 | `trendtest(werte, parameter)` | Mann-Kendall-Test mit Bindungskorrektur und Sen-Steigung mit dem Paket `trend` (K7, FA-16); Ausgabe n, S, Var(S), Z, p-Wert, Steigung pro Winter und pro Jahrzehnt, signifikant, Hinweis. Reihe ohne Veränderung: «kein Trend berechenbar» (TC-12). Reihe mit `NA`, unter 3 Werten oder Text: Fehler |
 | `sen_achsenabschnitt(winter, werte, steigung)` | Achsenabschnitt der Sen-Geraden nach Conover: Median von (Wert − Steigung × Winter); für G1 |
+| `trends_pro_gruppe(tabelle, spalte, gruppen, parameter)` | `trendtest` für jede Gruppe (z. B. Station oder Station und Teilfenster), mit Achsenabschnitt; Reihe mit ungültigem oder fehlendem Winter: kein Test, Hinweis statt Abbruch (E5 offen) |
+
+### R/auswertung.R
+
+Verbindet die Funktionen zu den Resultaten, die `run_all.R` speichert und
+`app.R` anzeigt; rechnet nichts Eigenes.
+
+| Funktion | Zweck |
+|---|---|
+| `berechne_resultate(tage, stationen, parameter)` | Liste mit `winter`, `fenster`, `perioden`, `grenze` (K5), `trends`, `raender` (K6), `trends_rand` |
+| `zeichne_g1_station(resultate, stationen, id, parameter)` | G1 für eine Station, Trendgerade nur, wenn ein Trend berechnet wurde |
+| `zeichne_uebersichten(resultate, stationen, parameter)` | Liste mit G2 bis G6; Reihen ohne Trend in G5 und G6 weggelassen |
 
 ### R/parameter.R
 
@@ -181,8 +200,8 @@ Benannte Liste `parameter` mit allen Einstellungen (siehe Kapitel 6).
 
 | Datei | Zweck |
 |---|---|
-| `run_all.R` | ganze Auswertung: einlesen, prüfen, Übersicht und Kontrollgrafiken schreiben |
-| `app.R` | lokale Shiny-App: Station und Zeitraum wählen, Grafik, Lücken, Auffälligkeiten |
+| `run_all.R` | ganze Auswertung: einlesen, prüfen, Übersicht und Kontrollgrafiken, Kennzahlen, Trends, Tabellen und Grafiken G1 bis G6 schreiben |
+| `app.R` | lokale Shiny-App: Station und Zeitraum wählen, Grafik, Lücken, Auffälligkeiten; Registerkarten «Schneetage» (G1, G2), «100-Tage-Regel» (G3, G4, K5, T4) und «Trends und Saisonränder» (G6, T3, G5); rechnet beim Start mit `berechne_resultate()` |
 
 ## 5 Datenmodell
 
@@ -297,10 +316,15 @@ neu erzeugen):
 | `ausgabe/tabellen/auffaelligkeiten.csv` | Meldungen der Plausibilitätsprüfung |
 | `ausgabe/tabellen/datenuebersicht.csv` | Tage mit und ohne Messwert pro Station und Jahr |
 | `ausgabe/grafiken/schneehoehe_<id>.png` | Kontrollgrafik der ganzen Reihe pro Station |
+| `daten/aufbereitet/winterkennzahlen.csv` | T2: Winterkennzahlen pro Station und Winter |
+| `ausgabe/tabellen/regel_fenster.csv` | K4: gleitendes Zehnjahresfenster |
+| `ausgabe/tabellen/hundert_tage_regel.csv` | T4: erste und letzte zehn Winter pro Station |
+| `ausgabe/tabellen/schneesicherheitsgrenze.csv` | K5 pro Periode |
+| `ausgabe/tabellen/trends_schneetage.csv` | T3: Trend der Schneetage pro Station |
+| `ausgabe/tabellen/trends_saisonraender.csv` | Trend der Anteile Dezember und Vergleichsfenster |
+| `ausgabe/grafiken/g1_schneetage_<id>.png/.pdf`, `g2` bis `g6` | Grafiken G1 bis G6 (PNG und PDF) |
 
-Die Grafiken G1 bis G6 werden mit `speichere_grafik()` als PNG und PDF nach
-`ausgabe/grafiken/` geschrieben. In `run_all.R` sind sie noch nicht
-eingebunden (offen, siehe Kap. 13).
+Die Grafiken G1 bis G6 schreibt `speichere_grafik()` als PNG und PDF.
 
 ## 9 Webseite
 
@@ -357,6 +381,7 @@ erzeugt kleine künstliche Testdaten.
 | `test-pruefen.R` | Meldungen der Plausibilitätsprüfung, Datenübersicht | 6 von 6 bestehen |
 | `test-kennzahlen.R` | TC-01 bis TC-10 für K1 bis K4; K4 mit ungültigen und fehlenden Wintern (E5 vorläufig); Fehleingaben K1 bis K4; Höhenklassen (FA-14); TC-13 und Randfälle für K5 | alle 20 Tests bestehen (62 Prüfungen) |
 | `test-statistik.R` | TC-11, TC-12 (Trendtest), Fehlerfälle | alle bestehen (mit Paket `trend`, 30.11.2026); ohne `trend` werden TC-11 und TC-12 übersprungen |
+| `test-auswertung.R` | Teilfenster, Winterkennzahlen, Vergleichsperioden, Trends pro Gruppe (Lücke ergibt Hinweis), `berechne_resultate` und alle Grafiken mit Testdaten | 5 von 5 bestehen (30 Prüfungen) |
 | `test-grafiken.R` | Export PNG/PDF, Stationsangaben, Sen-Achsenabschnitt, K6-Anteile, G1 bis G6 mit erfundenen Daten: Grafik lässt sich zeichnen, Fehler bei fehlender Spalte, Warnung bei Station ohne Höhe | 13 von 13 bestehen |
 
 Ausführen: `Rscript -e "testthat::test_dir('tests')"`
@@ -445,10 +470,11 @@ Datei und, falls betroffen, im [README](../README.md) nachgeführt.
 | Februar oder April als Vergleichsfenster zum Dezember | E11 |
 | Quellenangabe SLF für Arosa ab 16.12.2015 | QUELLEN.md |
 | Lizenz für den eigenen Code | – |
-| Winterkennzahlen (K1 bis K4) und G1 bis G6 in `run_all.R` und Oberfläche einbinden; Trendtabelle pro Station und Fenster (mit Achsenabschnitt für G5) erstellen | AP5, FA-27 |
+| G1 bis G6 auf der Webseite zeigen | AP5 |
+| K5 1971–1980: «Spanne nicht eindeutig» (Sedrun 1413 m nicht schneesicher, Flumserberg 1310 m schneesicher); Darstellung im Bericht klären | FA-12 |
 | K5 in `run_all.R` einbinden: Anteil pro Station und Periode (erste und letzte zehn Winter, FA-11) aus K4 ableiten | FA-11, FA-12 |
 | K5 «Spanne nicht eindeutig» (nicht schneesichere Station höher als schneesichere): nur Hinweis, Darstellung im Bericht klären | FA-12 |
 | Spalte `schneetage_apr` heisst auch so, wenn E11 auf Februar entschieden wird; dann umbenennen | E11, K6 |
 | Skigebiet für 3FB0, 5SE0, 7DI0 festlegen und Höhen nachtragen; `bergbahn` und `distanz_km` in `stationen.csv` füllen (Schlüssel zu `wirtschaft.csv`, Messpunkt für die Distanz festlegen) | T1, FA-23 |
-| Umgang mit ungültigen Wintern in der Trendreihe: `trendtest` verlangt eine lückenlose Reihe; das Paket `trend` rechnet die Sen-Steigung mit gleichen Abständen. Weglassen verzerrt die Abstände, darum vorerst Fehlermeldung | K7, FA-16, E5 |
+| Umgang mit ungültigen Wintern in der Trendreihe: `trendtest` verlangt eine lückenlose Reihe; das Paket `trend` rechnet die Sen-Steigung mit gleichen Abständen. Weglassen verzerrt die Abstände, darum vorerst kein Trend mit Hinweis (`trends_pro_gruppe`); betrifft 7DI0 (ein ungültiger Winter) | K7, FA-16, E5 |
 | Zuordnung genau 2000 m: zu «1500 bis 2000 m» (Wortlaut FA-14 «1500 bis 2000 m», «über 2000 m»); bestätigen | FA-14 |

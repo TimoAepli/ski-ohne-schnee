@@ -58,7 +58,7 @@ daten/roh/          Originaldateien, unverändert
 daten/manuell/      stationen.csv, wirtschaft.csv
 daten/aufbereitet/  Tageswerte, Winterkennzahlen
 R/                  parameter.R, einlesen.R, pruefen.R, kennzahlen.R,
-                    statistik.R, grafiken.R
+                    statistik.R, grafiken.R, auswertung.R
 tests/              testthat-Tests (TC-01 bis TC-15 aus den Anforderungen)
 ausgabe/            grafiken/, tabellen/
 docs/               anforderungen.md, technik.md, ki-protokoll.md
