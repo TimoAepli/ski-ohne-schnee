@@ -381,3 +381,89 @@ saisonrand_anteile <- function(winterwerte, stationen, parameter) {
     select(station_id, winter, gueltig, hoehenklasse, fenster, schneetage,
            fensterlaenge, anteil)
 }
+
+
+# --- Winterkennzahlen für die Pipeline ---------------------------------------
+# Geschrieben mit KI-Unterstützung (KI-Protokoll); verbindet K1 bis K3 und die
+# Teilfenster zu einer Tabelle (Tabelle 3 der Anforderungsanalyse).
+
+# Zweck:   Zählt pro Station und Winter die Schneetage in einem Teilfenster
+#          innerhalb eines Monats (FA-13), z. B. 1. bis 31. Dezember oder
+#          1. bis 15. April. Wie bei K1 zählen fehlende Tage nicht.
+# Eingabe: tage      Tageswerte (station_id, datum, hs_cm)
+#          monat, beginn_tag, ende_tag  Teilfenster (aus parameter$rand_*)
+#          parameter Liste aus parameter.R (schwellenwert_cm, Saisonfenster)
+# Ausgabe: Tabelle station_id, winter, schneetage (eine Zeile pro Station und
+#          Winter mit mindestens einem Tag im Teilfenster)
+zaehle_teilfenster <- function(tage, monat, beginn_tag, ende_tag, parameter) {
+  pruefe_spalten(tage, c("station_id", "datum", "hs_cm"), "Tageswerte")
+  if (beginn_tag > ende_tag) {
+    stop("Teilfenster: Beginntag nach Endtag (", beginn_tag, " > ", ende_tag,
+         ").", call. = FALSE)
+  }
+  tage |>
+    mutate(winter = saisonfenster(datum, parameter)$winter) |>
+    filter(month(datum) == monat, day(datum) >= beginn_tag,
+           day(datum) <= ende_tag) |>
+    group_by(station_id, winter) |>
+    summarise(schneetage = sum(hs_cm >= parameter$schwellenwert_cm,
+                               na.rm = TRUE), .groups = "drop")
+}
+
+# Zweck:   Winterkennzahlen aller Stationen ab dem Startwinter: K1, K2, K3
+#          und die Teilfenster Dezember und Vergleichsfenster (K6-Eingabe).
+# Eingabe: tage      Tageswerte aller Stationen
+#          parameter Liste aus parameter.R
+# Ausgabe: Tabelle, eine Zeile pro Station und Winter: station_id, winter,
+#          schneetage, schneetage_obergrenze, tage_erwartet, tage_gemessen,
+#          vollstaendigkeit, gueltig, schneesicher, schneetage_dez,
+#          schneetage_apr (Vergleichsfenster, Name siehe E11)
+winterkennzahlen <- function(tage, parameter) {
+  dez <- zaehle_teilfenster(tage, parameter$rand_dez_monat,
+                            parameter$rand_dez_beginn_tag,
+                            parameter$rand_dez_ende_tag, parameter) |>
+    rename(schneetage_dez = schneetage)
+  vgl <- zaehle_teilfenster(tage, parameter$rand_vergleich_monat,
+                            parameter$rand_vergleich_beginn_tag,
+                            parameter$rand_vergleich_ende_tag, parameter) |>
+    rename(schneetage_apr = schneetage)
+  ergebnis <- zaehle_schneetage(tage, parameter) |>
+    inner_join(berechne_vollstaendigkeit(tage, parameter),
+               by = c("station_id", "winter")) |>
+    mutate(schneesicher = ist_schneesicher(schneetage, parameter)) |>
+    left_join(dez, by = c("station_id", "winter")) |>
+    left_join(vgl, by = c("station_id", "winter")) |>
+    filter(winter >= parameter$start_winter) |>
+    arrange(station_id, winter)
+  if (nrow(ergebnis) == 0) {
+    stop("Keine Winter ab dem Startwinter ", parameter$start_winter,
+         " in den Tageswerten.", call. = FALSE)
+  }
+  ergebnis
+}
+
+# Zweck:   Wählt aus der K4-Fenstertabelle die zwei Vergleichsperioden
+#          (FA-11, T4): die ersten zehn Winter ab dem Startwinter und die
+#          letzten zehn Winter. Verschiebt sich mit parameter$start_winter.
+# Eingabe: fenster   Ausgabe von hundert_tage_regel()
+#          parameter Liste aus parameter.R (start_winter, regel_fenster)
+# Ausgabe: Tabelle station_id, periode (Faktor, z. B. "1971–1980"),
+#          anteil_schneesicher, schneesicher; Stationen ohne das jeweilige
+#          Fenster fehlen in dieser Periode
+anteile_perioden <- function(fenster, parameter) {
+  pruefe_spalten(fenster, c("station_id", "winter", "anteil_schneesicher",
+                            "schneesicher"), "Fenstertabelle K4")
+  if (nrow(fenster) == 0) {
+    stop("Fenstertabelle K4 ist leer: zu wenige Winter für ein Fenster.",
+         call. = FALSE)
+  }
+  ende_erste <- parameter$start_winter + parameter$regel_fenster - 1
+  ende_letzte <- max(fenster$winter)
+  name <- function(ende) paste0(ende - parameter$regel_fenster + 1, "–", ende)
+  namen <- unique(c(name(ende_erste), name(ende_letzte)))
+  fenster |>
+    filter(winter %in% c(ende_erste, ende_letzte)) |>
+    mutate(periode = factor(name(winter), levels = namen)) |>
+    select(station_id, periode, anteil_schneesicher, schneesicher) |>
+    arrange(periode, station_id)
+}

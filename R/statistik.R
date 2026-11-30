@@ -72,3 +72,53 @@ sen_achsenabschnitt <- function(winter, werte, steigung) {
   }
   median(werte - steigung * winter)
 }
+
+# Zweck:   Trendtest (K7) für mehrere Reihen auf einmal, z. B. pro Station
+#          oder pro Station und Teilfenster, mit Achsenabschnitt für die
+#          Trendgerade. Eine Reihe mit ungültigem oder fehlendem Winter wird
+#          vorerst nicht getestet (offener Punkt E5), sondern bekommt einen
+#          Hinweis; so bricht der Lauf nicht ab.
+# Eingabe: tabelle  Tabelle mit winter, gueltig, der Wertespalte und den
+#                   Gruppenspalten
+#          spalte   Name der Wertespalte, z. B. "schneetage" oder "anteil"
+#          gruppen  Namen der Gruppenspalten, z. B. "station_id"
+#          parameter Liste aus parameter.R (signifikanzniveau)
+# Ausgabe: Tabelle, eine Zeile pro Gruppe: Gruppenspalten, von, bis, n, s, z,
+#          p_wert, sen_steigung, sen_steigung_jahrzehnt, signifikant,
+#          achsenabschnitt, hinweis
+trends_pro_gruppe <- function(tabelle, spalte, gruppen, parameter) {
+  pruefe_spalten(tabelle, c("winter", "gueltig", spalte, gruppen),
+                 "Trendtabelle")
+  eine_reihe <- function(daten, schluessel) {
+    daten <- arrange(daten, winter)
+    werte <- daten[[spalte]]
+    luecke <- !all(daten$gueltig %in% TRUE) || anyNA(werte) ||
+      any(diff(daten$winter) != 1)
+    leer <- tibble(von = min(daten$winter), bis = max(daten$winter),
+                   n = nrow(daten), s = NA_real_, z = NA_real_,
+                   p_wert = NA_real_, sen_steigung = NA_real_,
+                   sen_steigung_jahrzehnt = NA_real_, signifikant = NA,
+                   achsenabschnitt = NA_real_, hinweis = NA_character_)
+    if (luecke) {
+      leer$hinweis <- "ungültige oder fehlende Winter: kein Trend (E5 offen)"
+      return(leer)
+    }
+    if (length(werte) < 3) {
+      leer$hinweis <- "weniger als 3 Winter: kein Trend"
+      return(leer)
+    }
+    test <- trendtest(werte, parameter)
+    tibble(von = min(daten$winter), bis = max(daten$winter), n = test$n,
+           s = test$s, z = test$z, p_wert = test$p_wert,
+           sen_steigung = test$sen_steigung,
+           sen_steigung_jahrzehnt = test$sen_steigung_jahrzehnt,
+           signifikant = test$signifikant,
+           achsenabschnitt = sen_achsenabschnitt(daten$winter, werte,
+                                                 test$sen_steigung),
+           hinweis = test$hinweis)
+  }
+  tabelle |>
+    group_by(across(all_of(gruppen))) |>
+    group_modify(eine_reihe) |>
+    ungroup()
+}
