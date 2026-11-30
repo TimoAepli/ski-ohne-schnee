@@ -99,3 +99,32 @@ test_that("G2 zeichnet, ungültige Winter ohne Farbwert", {
   expect_error(zeichne_schneetage_heatmap(select(beispiel_winter(), -winter),
                                           beispiel_stationen()), "winter")
 })
+
+test_that("G3 zeichnet Fensteranteile, auch mit Lücken", {
+  fenster <- tibble(station_id = rep(c("TIEF", "HOCH"), each = 3),
+                    winter = rep(1980:1982, 2),
+                    anteil_schneesicher = c(0.5, NA, 0.4, 1, 1, 0.9))
+  expect_true(laesst_sich_zeichnen(
+    zeichne_regel_fenster(fenster, beispiel_stationen(), parameter)))
+  expect_error(zeichne_regel_fenster(rename(fenster, anteil = anteil_schneesicher),
+                                     beispiel_stationen(), parameter),
+               "anteil_schneesicher")
+})
+
+test_that("G4 zeichnet mit und ohne K5, Station ohne Höhe mit Warnung", {
+  anteile <- tibble(station_id = rep(c("TIEF", "HOCH", "MITTE"), 2),
+                    periode = rep(c("1971–1980", "2016–2025"), each = 3),
+                    anteil_schneesicher = c(0.6, 1, 0.8, 0.2, 1, 0.5))
+  expect_warning(grafik <- zeichne_schneesicherheit_hoehe(
+    anteile, beispiel_stationen(), parameter), "MITTE")
+  expect_true(laesst_sich_zeichnen(grafik))
+  k5 <- tibble(periode = c("1971–1980", "2016–2025"),
+               achsenabschnitt = c(0.236, -0.6), steigung = c(0.00036, 0.0008),
+               grenze_m = c(1289, 1625))
+  expect_warning(grafik <- zeichne_schneesicherheit_hoehe(
+    anteile, beispiel_stationen(), parameter, k5))
+  expect_true(laesst_sich_zeichnen(grafik))
+  expect_error(suppressWarnings(zeichne_schneesicherheit_hoehe(
+    anteile, beispiel_stationen(), parameter, select(k5, -grenze_m))),
+    "grenze_m")
+})

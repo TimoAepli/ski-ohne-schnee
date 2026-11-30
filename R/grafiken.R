@@ -242,3 +242,78 @@ zeichne_schneetage_heatmap <- function(winterwerte, stationen) {
     grafikstil() +
     theme(panel.grid = element_blank())
 }
+
+
+# --- G3 und G4 ---------------------------------------------------------------
+
+# Zweck:   G3 – Anteil schneesicherer Winter im gleitenden Fenster pro
+#          Station mit Linie bei der Regel (7 von 10 = 70 %). Fenster ohne
+#          Wert (NA) unterbrechen die Linie.
+# Eingabe: fenster   Ausgabe von hundert_tage_regel() (K4): station_id,
+#                    winter (letzter Winter des Fensters), anteil_schneesicher
+#          stationen Stationsliste, parameter (regel_winter, regel_fenster)
+# Ausgabe: ggplot-Objekt
+zeichne_regel_fenster <- function(fenster, stationen, parameter) {
+  pruefe_spalten(fenster, c("station_id", "winter", "anteil_schneesicher"),
+                 "Fenstertabelle K4 (G3)")
+  daten <- mit_stationsangaben(fenster, stationen)
+  grenze <- parameter$regel_winter / parameter$regel_fenster
+
+  ggplot(daten, aes(x = winter, y = anteil_schneesicher, colour = station)) +
+    geom_hline(yintercept = grenze, linetype = "dashed") +
+    geom_line(na.rm = TRUE) +
+    scale_y_continuous(labels = prozent, limits = c(0, 1)) +
+    scale_colour_manual(values = grafikfarben, name = NULL) +
+    labs(title = paste0("Anteil schneesicherer Winter im gleitenden Fenster ",
+                        "aus ", parameter$regel_fenster, " Wintern"),
+         subtitle = paste0("Gestrichelt: Regel ", parameter$regel_winter,
+                           " von ", parameter$regel_fenster, " Wintern"),
+         x = "Letzter Winter des Fensters", y = "Anteil schneesicherer Winter",
+         caption = quellenangabe(daten$quelle)) +
+    grafikstil()
+}
+
+# Zweck:   G4 – Anteil schneesicherer Winter gegen Stationshöhe, eine Farbe
+#          pro Periode. Ist ein K5-Resultat übergeben, zeichnet die Grafik
+#          dessen Gerade und die Grenzhöhe; gerechnet wird K5 nicht hier.
+# Eingabe: anteile   station_id, periode (Text, z. B. "1971–1980"),
+#                    anteil_schneesicher
+#          stationen Stationsliste, parameter (regel_winter, regel_fenster)
+#          k5        NULL oder Tabelle mit periode, achsenabschnitt, steigung
+#                    (pro Meter), grenze_m
+# Ausgabe: ggplot-Objekt; Stationen ohne Höhe werden mit Warnung weggelassen
+zeichne_schneesicherheit_hoehe <- function(anteile, stationen, parameter,
+                                           k5 = NULL) {
+  pruefe_spalten(anteile, c("station_id", "periode", "anteil_schneesicher"),
+                 "Anteile pro Periode (G4)")
+  daten <- mit_stationsangaben(anteile, stationen) |>
+    ohne_hoehe_weglassen("G4")
+  grenze <- parameter$regel_winter / parameter$regel_fenster
+
+  grafik <- ggplot(daten, aes(x = hoehe_station_m, y = anteil_schneesicher,
+                              colour = periode)) +
+    geom_hline(yintercept = grenze, linetype = "dashed") +
+    geom_point(size = 2.5) +
+    geom_text(aes(label = station_name), vjust = -1, size = 3,
+              show.legend = FALSE)
+  untertitel <- paste0("Gestrichelt: ", prozent(grenze))
+  if (!is.null(k5)) {
+    pruefe_spalten(k5, c("periode", "achsenabschnitt", "steigung",
+                         "grenze_m"), "K5-Resultat (G4)")
+    grafik <- grafik +
+      geom_abline(data = k5, aes(intercept = achsenabschnitt,
+                                 slope = steigung, colour = periode)) +
+      geom_vline(data = k5, aes(xintercept = grenze_m, colour = periode),
+                 linetype = "dotted")
+    untertitel <- paste0(untertitel, "; Gerade und Grenzhöhe (gepunktet) ",
+                         "nur zur Veranschaulichung (K5)")
+  }
+  grafik +
+    scale_y_continuous(labels = prozent, limits = c(0, 1.08)) +
+    scale_colour_manual(values = grafikfarben, name = "Periode") +
+    labs(title = "Anteil schneesicherer Winter nach Stationshöhe",
+         subtitle = untertitel, x = "Stationshöhe (m ü. M.)",
+         y = "Anteil schneesicherer Winter",
+         caption = quellenangabe(daten$quelle)) +
+    grafikstil()
+}
