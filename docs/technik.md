@@ -134,6 +134,19 @@ Ausgabe. Diese Tabelle gibt den Überblick.
 | `quellenangabe(quelle)` | Text «Quelle: …» aus der Spalte `quelle` der Daten |
 | `zeichne_schneehoehenreihe(tage_station, titel, achsenabstand)` | ganze Schneehöhenreihe einer Station, Lücken als orange Striche, Quelle aus den Daten |
 | `zeichne_datenluecken(uebersicht, titel, quelle)` | Balken der Tage ohne Messwert pro Jahr |
+| `grafikstil()`, `grafikfarben`, `prozent(x)`, `zahl_text(x, stellen)` | einheitliches Aussehen, Farben ohne Rot-Grün-Gegensatz, Beschriftungen «70 %» und «-3,3» |
+| `speichere_grafik(grafik, name, ordner, breite_cm, hoehe_cm)` | speichert eine Grafik als PNG und PDF (FA-27) |
+| `mit_stationsangaben(tabelle, stationen)` | hängt Name, Höhe, Quelle und Beschriftung an; Stationen nach Höhe sortiert; Fehler bei unbekannter Station |
+| `ohne_hoehe_weglassen(tabelle, grafik)` | lässt Stationen ohne Höhe mit Warnung weg (Grafiken mit Höhenachse) |
+| `zeichne_schneetage_verlauf(winter_station, trend, titel, quelle, parameter)` | G1: Schneetage pro Winter, Linie bei 100, Sen-Gerade, ungültige Winter leer |
+| `zeichne_schneetage_heatmap(winterwerte, stationen)` | G2: Heatmap Station × Winter, nach Höhe sortiert, ungültige Winter grau |
+| `zeichne_regel_fenster(fenster, stationen, parameter)` | G3: Anteil schneesicherer Winter im gleitenden Fenster (Spalte `anteil_schneesicher` aus K4), Linie bei 70 % |
+| `zeichne_schneesicherheit_hoehe(anteile, stationen, parameter, k5)` | G4: Anteil gegen Stationshöhe pro Periode; mit K5-Resultat zusätzlich Gerade und Grenzhöhe |
+| `zeichne_saisonraender(anteile, stationen, trends)` | G5: Dezember und Vergleichsfenster nebeneinander, eine Zeile pro Höhenklasse; optional Sen-Geraden |
+| `zeichne_trend_hoehe(trends, stationen)` | G6: Sen-Steigung pro Jahrzehnt gegen Höhe; gefüllt signifikant, leer nicht signifikant, Kreuz kein Trend berechenbar |
+
+Die Grafikfunktionen rechnen keine Kennzahlen; sie zeichnen fertige Tabellen
+(siehe AE-07).
 
 ### R/kennzahlen.R
 
@@ -144,12 +157,14 @@ Die Funktionen schreibt das Team; die Tests TC-01 bis TC-10 stehen bereit.
 | Funktion | Zweck |
 |---|---|
 | `hoehenklasse(hoehe_m, grenzen, namen)` | teilt Stationshöhen in Höhenklassen ein (FA-14); genau 1500 m und genau 2000 m gehören zu «1500 bis 2000 m» |
+| `saisonrand_anteile(winterwerte, stationen, parameter)` | K6: Schneetage im Dezember und im Vergleichsfenster als Anteil der Fensterlänge, mit Höhenklasse; Fehler bei mehr Schneetagen als Tagen im Fenster |
 
 ### R/statistik.R
 
 | Funktion | Zweck |
 |---|---|
 | `trendtest(werte, parameter)` | Mann-Kendall-Test mit Bindungskorrektur und Sen-Steigung mit dem Paket `trend` (K7, FA-16); Ausgabe n, S, Var(S), Z, p-Wert, Steigung pro Winter und pro Jahrzehnt, signifikant, Hinweis. Reihe ohne Veränderung: «kein Trend berechenbar» (TC-12). Reihe mit `NA`, unter 3 Werten oder Text: Fehler |
+| `sen_achsenabschnitt(winter, werte, steigung)` | Achsenabschnitt der Sen-Geraden nach Conover: Median von (Wert − Steigung × Winter); für G1 |
 
 ### R/parameter.R
 
@@ -234,6 +249,8 @@ Alle Werte in [R/parameter.R](../R/parameter.R). Im Code steht
 | `min_vollstaendigkeit` | 0.90 | Mindestanteil Tage mit Messwert für einen gültigen Winter |
 | `signifikanzniveau` | 0.05 | für Trendtests |
 | `hoehenklassen_grenzen`, `hoehenklassen_namen` | 1500, 2000 | unter 1500 m, 1500 bis 2000 m, über 2000 m |
+| `rand_dez_monat`, `rand_dez_beginn_tag`, `rand_dez_ende_tag` | 12, 1, 31 | Saisonrand Dezember (K6) |
+| `rand_vergleich_name`, `rand_vergleich_monat`, `rand_vergleich_beginn_tag`, `rand_vergleich_ende_tag` | "April", 4, 1, 15 | Vergleichsfenster (K6, offen E11) |
 | `ms_spalte_schneehoehe` | `hto000d0` | Spalte der Schneehöhe in den MeteoSchweiz-Dateien |
 | `ms_dateimuster`, `ms_teile` | | Dateinamen der Rohdaten MeteoSchweiz |
 | `ordner_quelle` | `MeteoSchweiz = "meteoschweiz"`, `SLF = "slf"` | Unterordner von `daten/roh/` pro Quelle |
@@ -272,6 +289,10 @@ neu erzeugen):
 | `ausgabe/tabellen/auffaelligkeiten.csv` | Meldungen der Plausibilitätsprüfung |
 | `ausgabe/tabellen/datenuebersicht.csv` | Tage mit und ohne Messwert pro Station und Jahr |
 | `ausgabe/grafiken/schneehoehe_<id>.png` | Kontrollgrafik der ganzen Reihe pro Station |
+
+Die Grafiken G1 bis G6 werden mit `speichere_grafik()` als PNG und PDF nach
+`ausgabe/grafiken/` geschrieben. In `run_all.R` sind sie noch nicht
+eingebunden, weil sie die Winterkennzahlen aus K1 bis K4 brauchen.
 
 ## 9 Webseite
 
@@ -327,7 +348,8 @@ erzeugt kleine künstliche Testdaten.
 | `test-einlesen.R` | TC-14 (fehlende Spalte, Datei, Quelle), `NA` statt 0, Überschneidung, doppelte Tage, Ergänzen fehlender Tage, Messbeginn, Text statt Zahl; SLF: Tagesformat, Sommer als `NA`, TC-14 (Spalte, Datei, fremde Station, Datum) | 14 von 14 bestehen |
 | `test-pruefen.R` | Meldungen der Plausibilitätsprüfung, Datenübersicht | 6 von 6 bestehen |
 | `test-kennzahlen.R` | TC-01 bis TC-10 für K1 bis K4; Höhenklassen (FA-14) | TC-01 bis TC-10 schlagen fehl, bis K1 bis K4 geschrieben sind (gewollt); Höhenklassen 2 von 2 bestehen |
-| `test-statistik.R` | TC-11, TC-12 (Trendtest), Fehlerfälle | Fehlerfälle bestehen; TC-11 und TC-12 werden übersprungen, wenn das Paket `trend` fehlt (noch auf einem Rechner mit `trend` laufen lassen) |
+| `test-statistik.R` | TC-11, TC-12 (Trendtest), Fehlerfälle | alle bestehen (mit Paket `trend`, 30.11.2026); ohne `trend` werden TC-11 und TC-12 übersprungen |
+| `test-grafiken.R` | Export PNG/PDF, Stationsangaben, Sen-Achsenabschnitt, K6-Anteile, G1 bis G6 mit erfundenen Daten: Grafik lässt sich zeichnen, Fehler bei fehlender Spalte, Warnung bei Station ohne Höhe | 13 von 13 bestehen |
 
 Ausführen: `Rscript -e "testthat::test_dir('tests')"`
 
@@ -361,6 +383,16 @@ Interaktivität im Browser. *Entscheid:* Observable JS nur in
 `interaktiv.qmd`, nur filtern und zeichnen. *Folgen:* Rechnungen bleiben in
 R und testbar; die interaktive Grafik sieht etwas anders aus als die
 ggplot2-Grafiken.
+
+**AE-07 Grafiken zeichnen nur, sie rechnen nicht.** Die Grafiken G1 bis
+G6 brauchen Kennzahlen, die das Team selbst schreibt (K1 bis K5).
+*Entscheid:* Jede Grafikfunktion bekommt fertige Tabellen (Winterkennzahlen,
+Trend- und K5-Resultate) und zeichnet sie. Die Sen-Gerade in G1 braucht einen
+Achsenabschnitt, den das Paket `trend` nicht liefert; wir nehmen den Median
+von (Wert − Steigung × Winter) nach Conover (`sen_achsenabschnitt`). In G4
+wird die K5-Gerade nur gezeichnet, wenn ein K5-Resultat übergeben wird.
+*Folgen:* Grafiken lassen sich mit erfundenen Daten testen, bevor K1 bis K4
+fertig sind; die Spaltennamen der Kennzahlentabellen sind damit verbindlich.
 
 **AE-06 SLF-Stationen als eigene Stationen.** Für Arosa gibt es eine
 MeteoSchweiz-Reihe (ARO) und eine SLF-Reihe (5AR0). *Entscheid:* jede
@@ -397,7 +429,9 @@ Datei und, falls betroffen, im [README](../README.md) nachgeführt.
 | Februar oder April als Vergleichsfenster zum Dezember | E11 |
 | Quellenangabe SLF für Arosa ab 16.12.2015 | QUELLEN.md |
 | Lizenz für den eigenen Code | – |
+| G1 bis G6 in `run_all.R` einbinden, sobald K1 bis K4 laufen; Trendtabelle pro Station und Fenster (mit Achsenabschnitt für G5) erstellen | AP5, FA-27 |
+| K5 Schneesicherheitsgrenze und TC-13 (Eingabe für G4: periode, achsenabschnitt, steigung, grenze_m) | FA-12 |
+| Spalte `schneetage_apr` heisst auch so, wenn E11 auf Februar entschieden wird; dann umbenennen | E11, K6 |
 | Skigebiet für 3FB0, 5SE0, 7DI0 festlegen und Höhen nachtragen; `bergbahn` und `distanz_km` in `stationen.csv` füllen (Schlüssel zu `wirtschaft.csv`, Messpunkt für die Distanz festlegen) | T1, FA-23 |
 | Umgang mit ungültigen Wintern in der Trendreihe: `trendtest` verlangt eine lückenlose Reihe; das Paket `trend` rechnet die Sen-Steigung mit gleichen Abständen. Weglassen verzerrt die Abstände, darum vorerst Fehlermeldung | K7, FA-16, E5 |
-| TC-11 und TC-12 auf einem Rechner mit Paket `trend` laufen lassen | FA-16 |
 | Zuordnung genau 2000 m: zu «1500 bis 2000 m» (Wortlaut FA-14 «1500 bis 2000 m», «über 2000 m»); bestätigen | FA-14 |
