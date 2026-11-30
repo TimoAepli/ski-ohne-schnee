@@ -36,6 +36,17 @@ parameter <- list(
   hoehenklassen_grenzen = c(1500, 2000),
   hoehenklassen_namen   = c("unter 1500 m", "1500 bis 2000 m", "über 2000 m"),
 
+  # Saisonränder K6 (Teilfrage 3): Dezember = 1. bis 31. Dezember
+  rand_dez_monat      = 12,
+  rand_dez_beginn_tag = 1,
+  rand_dez_ende_tag   = 31,
+  # Vergleichsfenster: 1. bis 15. April (offen, Entscheid E11: April oder
+  # Februar). Die Winterkennzahlen führen es in der Spalte schneetage_apr.
+  rand_vergleich_name       = "April",
+  rand_vergleich_monat      = 4,
+  rand_vergleich_beginn_tag = 1,
+  rand_vergleich_ende_tag   = 15,
+
   # --- Einlesen MeteoSchweiz ---
   # Spalte der täglichen Gesamtschneehöhe gemäss Parameterliste
   # (ogd-nime_meta_parameters.csv: "Schneehöhe; Morgenmessung von 6 UTC", cm)

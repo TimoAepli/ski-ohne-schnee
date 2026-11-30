@@ -128,3 +128,47 @@ test_that("G4 zeichnet mit und ohne K5, Station ohne Höhe mit Warnung", {
     anteile, beispiel_stationen(), parameter, select(k5, -grenze_m))),
     "grenze_m")
 })
+
+test_that("saisonrand_anteile rechnet Anteile und Höhenklassen", {
+  ergebnis <- saisonrand_anteile(beispiel_winter(), beispiel_stationen(),
+                                 parameter)
+  expect_equal(nrow(ergebnis), 2 * 2 * 10)
+  dez <- filter(ergebnis, fenster == "Dezember")
+  apr <- filter(ergebnis, fenster == parameter$rand_vergleich_name)
+  expect_equal(unique(dez$anteil), 20 / 31)
+  expect_equal(unique(apr$anteil), 5 / 15)
+  expect_equal(as.character(unique(ergebnis$hoehenklasse[
+    ergebnis$station_id == "HOCH"])), "über 2000 m")
+  falsch <- mutate(beispiel_winter(), schneetage_apr = 16)
+  expect_error(saisonrand_anteile(falsch, beispiel_stationen(), parameter),
+               "Mehr Schneetage")
+  expect_error(saisonrand_anteile(beispiel_winter("XYZ"),
+                                  beispiel_stationen(), parameter), "XYZ")
+})
+
+test_that("G5 zeichnet mit und ohne Trends", {
+  anteile <- saisonrand_anteile(beispiel_winter(), beispiel_stationen(),
+                                parameter)
+  expect_true(laesst_sich_zeichnen(
+    zeichne_saisonraender(anteile, beispiel_stationen())))
+  trends <- tibble(station_id = "TIEF", fenster = "Dezember",
+                   achsenabschnitt = 0.65, steigung = 0)
+  expect_true(laesst_sich_zeichnen(
+    zeichne_saisonraender(anteile, beispiel_stationen(), trends)))
+  ungueltig <- mutate(anteile, gueltig = FALSE)
+  expect_error(zeichne_saisonraender(ungueltig, beispiel_stationen()),
+               "keine gültigen Winter")
+})
+
+test_that("G6 unterscheidet signifikant, nicht signifikant, nicht berechenbar", {
+  trends <- tibble(station_id = c("TIEF", "HOCH", "MITTE"),
+                   sen_steigung_jahrzehnt = c(-8, 0, -3),
+                   signifikant = c(TRUE, NA, FALSE))
+  expect_warning(grafik <- zeichne_trend_hoehe(trends, beispiel_stationen()),
+                 "MITTE")
+  expect_true(laesst_sich_zeichnen(grafik))
+  expect_equal(as.character(grafik$data$status),
+               c("signifikant", "kein Trend berechenbar"))
+  doppelt <- bind_rows(trends, trends[1, ])
+  expect_error(zeichne_trend_hoehe(doppelt, beispiel_stationen()), "doppelt")
+})

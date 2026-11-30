@@ -85,3 +85,60 @@ hoehenklasse <- function(hoehe_m, grenzen, namen) {
   nummer <- findInterval(hoehe_m, grenzen, rightmost.closed = TRUE) + 1
   factor(namen[nummer], levels = namen)
 }
+
+
+# --- K6 Saisonränder (Teilfrage 3) ------------------------------------------
+# Nicht Teil von K1 bis K4; geschrieben mit KI-Unterstützung (KI-Protokoll).
+#
+# Zweck:   Rechnet die Schneetage im Dezember und im Vergleichsfenster in
+#          Anteile der Fensterlänge um, weil die Fenster ungleich lang sind
+#          (31 und 15 Tage), und hängt die Höhenklasse der Station an.
+# Eingabe: winterwerte Winterkennzahlen (station_id, winter, schneetage_dez,
+#                      schneetage_apr, gueltig)
+#          stationen   Stationsliste (station_id, hoehe_station_m)
+#          parameter   Liste aus parameter.R (rand_*, hoehenklassen_*)
+# Ausgabe: Tabelle mit zwei Zeilen pro Station und Winter: station_id,
+#          winter, gueltig, hoehenklasse, fenster (Faktor: "Dezember" und
+#          parameter$rand_vergleich_name), schneetage, fensterlaenge, anteil
+saisonrand_anteile <- function(winterwerte, stationen, parameter) {
+  pruefe_spalten(winterwerte, c("station_id", "winter", "schneetage_dez",
+                                "schneetage_apr", "gueltig"),
+                 "Winterkennzahlen (K6)")
+  pruefe_spalten(stationen, c("station_id", "hoehe_station_m"),
+                 "Stationsliste")
+  unbekannt <- setdiff(unique(winterwerte$station_id), stationen$station_id)
+  if (length(unbekannt) > 0) {
+    stop("Station nicht in der Stationsliste: ",
+         paste(unbekannt, collapse = ", "), call. = FALSE)
+  }
+  laenge_dez <- parameter$rand_dez_ende_tag - parameter$rand_dez_beginn_tag + 1
+  laenge_vgl <- parameter$rand_vergleich_ende_tag -
+    parameter$rand_vergleich_beginn_tag + 1
+  namen <- c("Dezember", parameter$rand_vergleich_name)
+
+  ergebnis <- winterwerte |>
+    select(station_id, winter, gueltig, schneetage_dez, schneetage_apr) |>
+    pivot_longer(c(schneetage_dez, schneetage_apr), names_to = "spalte",
+                 values_to = "schneetage") |>
+    mutate(fenster = factor(ifelse(spalte == "schneetage_dez", namen[1],
+                                   namen[2]), levels = namen),
+           fensterlaenge = ifelse(spalte == "schneetage_dez", laenge_dez,
+                                  laenge_vgl),
+           anteil = schneetage / fensterlaenge) |>
+    select(-spalte)
+
+  zu_viel <- filter(ergebnis, schneetage > fensterlaenge | schneetage < 0)
+  if (nrow(zu_viel) > 0) {
+    stop("Mehr Schneetage als Tage im Fenster (oder negativ) bei: ",
+         paste(unique(paste(zu_viel$station_id, zu_viel$winter)),
+               collapse = ", "), call. = FALSE)
+  }
+  hoehen <- select(stationen, station_id, hoehe_station_m)
+  ergebnis |>
+    left_join(hoehen, by = "station_id") |>
+    mutate(hoehenklasse = hoehenklasse(hoehe_station_m,
+                                       parameter$hoehenklassen_grenzen,
+                                       parameter$hoehenklassen_namen)) |>
+    select(station_id, winter, gueltig, hoehenklasse, fenster, schneetage,
+           fensterlaenge, anteil)
+}

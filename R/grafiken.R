@@ -311,9 +311,98 @@ zeichne_schneesicherheit_hoehe <- function(anteile, stationen, parameter,
   grafik +
     scale_y_continuous(labels = prozent, limits = c(0, 1.08)) +
     scale_colour_manual(values = grafikfarben, name = "Periode") +
+    # Platz links und rechts, damit Stationsnamen nicht abgeschnitten werden
+    scale_x_continuous(expand = expansion(mult = 0.12)) +
     labs(title = "Anteil schneesicherer Winter nach Stationshöhe",
          subtitle = untertitel, x = "Stationshöhe (m ü. M.)",
          y = "Anteil schneesicherer Winter",
+         caption = quellenangabe(daten$quelle)) +
+    grafikstil()
+}
+
+
+# --- G5 und G6 ---------------------------------------------------------------
+
+# Zweck:   G5 – Dezember und Vergleichsfenster nebeneinander: Anteil
+#          Schneetage pro Winter, eine Zeile pro Höhenklasse, nur gültige
+#          Winter. Mit Trendtabelle zusätzlich die Sen-Gerade pro Station.
+# Eingabe: anteile   Ausgabe von saisonrand_anteile()
+#          stationen Stationsliste
+#          trends    NULL oder Tabelle mit station_id, fenster,
+#                    achsenabschnitt, steigung (Anteil pro Winter)
+# Ausgabe: ggplot-Objekt; Stationen ohne Höhe werden mit Warnung weggelassen
+zeichne_saisonraender <- function(anteile, stationen, trends = NULL) {
+  pruefe_spalten(anteile, c("station_id", "winter", "gueltig", "hoehenklasse",
+                            "fenster", "anteil"), "Saisonrand-Anteile (G5)")
+  daten <- mit_stationsangaben(anteile, stationen) |>
+    ohne_hoehe_weglassen("G5") |>
+    filter(gueltig %in% TRUE)
+  if (nrow(daten) == 0) {
+    stop("G5: keine gültigen Winter zum Zeichnen.", call. = FALSE)
+  }
+
+  grafik <- ggplot(daten, aes(x = winter, y = anteil, colour = station)) +
+    geom_line(alpha = 0.5) +
+    geom_point(size = 1)
+  if (!is.null(trends)) {
+    pruefe_spalten(trends, c("station_id", "fenster", "achsenabschnitt",
+                             "steigung"), "Trends Saisonränder (G5)")
+    zuordnung <- distinct(daten, station_id, station, hoehenklasse)
+    linien <- trends |>
+      mutate(fenster = factor(fenster, levels = levels(daten$fenster))) |>
+      inner_join(zuordnung, by = "station_id")
+    grafik <- grafik +
+      geom_abline(data = linien, aes(intercept = achsenabschnitt,
+                                     slope = steigung, colour = station),
+                  linewidth = 0.8)
+  }
+  grafik +
+    facet_grid(hoehenklasse ~ fenster) +
+    scale_y_continuous(labels = prozent, limits = c(0, 1)) +
+    scale_colour_manual(values = grafikfarben, name = NULL) +
+    labs(title = "Saisonränder: Anteil Schneetage pro Winter",
+         subtitle = "Nur gültige Winter; Anteil = Schneetage / Tage im Fenster",
+         x = "Winter (Jahr des Januars)", y = "Anteil Schneetage",
+         caption = quellenangabe(daten$quelle)) +
+    grafikstil()
+}
+
+# Zweck:   G6 – Sen-Steigung pro Station gegen Stationshöhe; gefüllt =
+#          signifikant, leer = nicht signifikant, Kreuz = kein Trend
+#          berechenbar (Reihe ohne Veränderung, TC-12).
+# Eingabe: trends    eine Zeile pro Station: station_id,
+#                    sen_steigung_jahrzehnt, signifikant (aus trendtest())
+#          stationen Stationsliste
+# Ausgabe: ggplot-Objekt; Stationen ohne Höhe werden mit Warnung weggelassen
+zeichne_trend_hoehe <- function(trends, stationen) {
+  pruefe_spalten(trends, c("station_id", "sen_steigung_jahrzehnt",
+                           "signifikant"), "Trendresultate (G6)")
+  doppelt <- unique(trends$station_id[duplicated(trends$station_id)])
+  if (length(doppelt) > 0) {
+    stop("G6 braucht eine Zeile pro Station, doppelt: ",
+         paste(doppelt, collapse = ", "), call. = FALSE)
+  }
+  stufen <- c("signifikant", "nicht signifikant", "kein Trend berechenbar")
+  daten <- mit_stationsangaben(trends, stationen) |>
+    ohne_hoehe_weglassen("G6") |>
+    mutate(status = factor(case_when(is.na(signifikant) ~ stufen[3],
+                                     signifikant ~ stufen[1],
+                                     TRUE ~ stufen[2]), levels = stufen))
+
+  ggplot(daten, aes(x = hoehe_station_m, y = sen_steigung_jahrzehnt)) +
+    geom_hline(yintercept = 0, colour = "grey50") +
+    geom_point(aes(shape = status), colour = grafikfarben[1], size = 3,
+               stroke = 1) +
+    geom_text(aes(label = station_name), vjust = -1.2, size = 3) +
+    scale_shape_manual(values = setNames(c(16, 1, 4), stufen), name = NULL,
+                       drop = FALSE) +
+    # Platz an allen Rändern, damit Stationsnamen nicht abgeschnitten werden
+    scale_x_continuous(expand = expansion(mult = 0.12)) +
+    scale_y_continuous(expand = expansion(mult = 0.15)) +
+    labs(title = "Trend der Schneetage nach Stationshöhe",
+         subtitle = "Sen-Steigung; gefüllt: signifikant (Mann-Kendall)",
+         x = "Stationshöhe (m ü. M.)",
+         y = "Sen-Steigung (Schneetage pro Jahrzehnt)",
          caption = quellenangabe(daten$quelle)) +
     grafikstil()
 }
