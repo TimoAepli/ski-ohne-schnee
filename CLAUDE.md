@@ -9,11 +9,12 @@ Widersprüchen zu dieser Datei nachfragen, nicht selbst entscheiden.
 
 Du unterstützt, wir schreiben die Methode selbst.
 
-- **Nicht implementieren:** die Kennzahlen K1 bis K4 (Schneetage pro Winter,
-  Vollständigkeit, schneesicherer Winter, 100-Tage-Regel im gleitenden
-  Zehnjahresfenster). Diese Funktionen in `R/kennzahlen.R` schreiben wir.
-  Du darfst sie reviewen, Fehler benennen und Tests dafür schreiben, aber
-  keine fertige Lösung liefern, ausser wir verlangen es ausdrücklich.
+- **Kennzahlen K1 bis K4** (Schneetage pro Winter, Vollständigkeit,
+  schneesicherer Winter, 100-Tage-Regel im gleitenden Zehnjahresfenster) in
+  `R/kennzahlen.R`: Auf unser ausdrückliches Verlangen hast du sie am
+  30.11.2026 geschrieben. Rechenregeln darin nicht selbst ändern; Änderungen
+  nur, wenn wir sie verlangen. Wir müssen jede Zeile im Coachgespräch
+  erklären können.
 - **Deine Aufgaben:** Einlesen und Vereinheitlichen der Rohdaten,
   Plausibilitätsprüfungen, Tests, Grundgerüst der Grafiken, Code-Review.
 - Wir lernen R gerade erst. Erkläre nach jeder Änderung in wenigen Sätzen,

@@ -54,8 +54,8 @@ mindestens 7 von 10 aufeinanderfolgenden Wintern schneesicher sind.
 | Arbeitspaket | Inhalt | Stand |
 |---|---|---|
 | AP1–AP3 | Stationen, Projektgerüst, Einlesen und Prüfen der MeteoSchweiz- und SLF-Daten | erledigt (SLF: Lizenz offen) |
-| AP4 | Kennzahlen K1 bis K4, Höhenklassen | in Arbeit; Höhenklassen (FA-14) erledigt, Tests TC-01 bis TC-10 vorhanden |
-| AP5 | Trendtest (FA-16), Grafiken G1 bis G6 | Trendtest mit TC-11, TC-12 erledigt; Schneesicherheitsgrenze K5 mit TC-13 erledigt; Grundgerüst G1 bis G6 mit Export erledigt, Einbindung in `run_all.R` wartet auf K1 bis K4 |
+| AP4 | Kennzahlen K1 bis K4, Höhenklassen | K1 bis K4 und Höhenklassen (FA-14) erledigt, TC-01 bis TC-10 bestehen; Behandlung ungültiger Winter im Fenster vorläufig (E5) |
+| AP5 | Trendtest (FA-16), Grafiken G1 bis G6 | Trendtest mit TC-11, TC-12 erledigt; Schneesicherheitsgrenze K5 mit TC-13 erledigt; Grundgerüst G1 bis G6 mit Export erledigt, Einbindung in `run_all.R` offen |
 | AP6–AP8 | Sensitivität, Wirtschaftsdaten, Grafiken G7 bis G10 | offen |
 | Webseite | Statische Quarto-Seite mit Stationen und interaktiver Grafik | online |
 
@@ -147,9 +147,11 @@ ski-ohne-schnee/
 
 ## Arbeitsweise und KI-Einsatz
 
-- Die Methode (Kennzahlen K1 bis K4) schreiben wir selbst. KI-Werkzeuge
-  unterstützen beim Einlesen, Prüfen, Testen, bei der Webseite und beim
-  Review.
+- Die Methode (Kennzahlen und Rechenregeln) legen wir in der
+  Anforderungsanalyse fest. Die Kennzahlen K1 bis K4 hat Claude Code auf
+  unseren ausdrücklichen Wunsch nach unseren Kommentarköpfen und Testfällen
+  programmiert (30.11.2026). KI-Werkzeuge unterstützen ausserdem beim
+  Einlesen, Prüfen, Testen, bei der Webseite und beim Review.
 - Jeder KI-Einsatz ist mit Datum, Zweck, Umfang und zentralem Prompt in
   [docs/ki-protokoll.md](docs/ki-protokoll.md) festgehalten (Grundlage für das
   KI-Verzeichnis der Arbeit).

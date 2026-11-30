@@ -49,7 +49,7 @@ Ziele und Fragestellung: siehe [README](../README.md#ziele).
 | Auffällige Daten | werden gemeldet, nicht korrigiert |
 | Fehler | fehlende Datei, unbekannte Station, falsches Format führen zu einer klaren Fehlermeldung |
 | JavaScript | nur Observable JS in `webseite/interaktiv.qmd`, nur zum Filtern und Zeichnen |
-| Rollen | K1 bis K4 schreibt das Team selbst (siehe [CLAUDE.md](../CLAUDE.md)) |
+| Rollen | Methode und Rechenregeln legt das Team fest; K1 bis K4 auf Wunsch des Teams von Claude Code programmiert (siehe [CLAUDE.md](../CLAUDE.md), AE-08) |
 
 ## 3 Aufbau und Datenfluss
 
@@ -150,12 +150,17 @@ Die Grafikfunktionen rechnen keine Kennzahlen; sie zeichnen fertige Tabellen
 
 ### R/kennzahlen.R
 
-Kommentarköpfe für K1 bis K4 (`zaehle_schneetage`,
-`berechne_vollstaendigkeit`, `ist_schneesicher`, `hundert_tage_regel`).
-Die Funktionen schreibt das Team; die Tests TC-01 bis TC-10 stehen bereit.
+Kennzahlen K1 bis K4 nach den Kommentarköpfen des Teams (AE-08), dazu K5,
+K6 und Höhenklassen.
 
 | Funktion | Zweck |
 |---|---|
+| `saisonfenster(datum, parameter)` | ordnet jedem Tag den Winter (Jahr des Januars) zu und sagt, ob er im Saisonfenster liegt; Fehler, wenn das Fenster nicht über den Jahreswechsel geht |
+| `tage_im_fenster(tage, parameter)` | prüft die Tageswerte (Spalten, hs_cm als Zahl, datum als Date) und behält nur Tage im Saisonfenster, mit `winter` und `tage_erwartet` |
+| `zaehle_schneetage(tage, parameter)` | K1: Schneetage (≥ Schwellenwert) pro Station und Winter, Untergrenze `schneetage` und Obergrenze `schneetage_obergrenze` (fehlende Tage, auch ganz fehlende Zeilen, zählen als Schneetag) |
+| `berechne_vollstaendigkeit(tage, parameter)` | K2: `tage_erwartet` (136/137), `tage_gemessen`, `vollstaendigkeit`, `gueltig` |
+| `ist_schneesicher(schneetage, parameter)` | K3: TRUE ab `min_schneetage`; NA bleibt NA |
+| `hundert_tage_regel(winterwerte, parameter)` | K4: gleitendes Fenster aus `regel_fenster` Wintern (`zoo::rollsumr`), Ausgabe `winter` (letzter Winter), `winter_gueltig`, `winter_schneesicher`, `anteil_schneesicher`, `schneesicher`. Vorläufig (E5): gewertet nur mit mindestens `regel_min_gueltig` gültigen Wintern, Anteil bezogen auf die gültigen; fehlende Winter zählen als ungültig; massgebend ist die Untergrenze |
 | `hoehenklasse(hoehe_m, grenzen, namen)` | teilt Stationshöhen in Höhenklassen ein (FA-14); genau 1500 m und genau 2000 m gehören zu «1500 bis 2000 m» |
 | `grenze_einer_periode(hoehe, anteil, grenze_anteil)` | Hilfsfunktion zu K5 für eine Periode: Gerade A = a + b·h mit `lm`, Grenzhöhe h\* = (0,7 − a)/b, Spanne und Hinweise |
 | `schneesicherheitsgrenze(anteile, stationen, parameter)` | K5: pro Periode Spanne zwischen höchster nicht schneesicherer und tiefster schneesicherer Station (Hauptresultat) sowie Gerade und Grenzhöhe (nur Illustration); Eingabe `station_id`, `periode`, `anteil_schneesicher` aus K4; Ausgabe passt direkt in G4. Randfälle (alle oder keine Station schneesicher, nur eine Höhe, waagrechte oder fallende Gerade, Grenze ausserhalb der Stationshöhen, Spanne verkehrt) stehen in `hinweis` statt Abbruch; ohne Höhe oder Anteil mit Warnung weggelassen |
@@ -248,6 +253,7 @@ Alle Werte in [R/parameter.R](../R/parameter.R). Im Code steht
 | `start_winter` | 1971 | erster Winter (Winter = Jahr des Januars) |
 | `min_schneetage` | 100 | schneesicherer Winter |
 | `regel_winter`, `regel_fenster` | 7, 10 | 100-Tage-Regel: 7 von 10 Wintern |
+| `regel_min_gueltig` | 8 | K4: Fenster nur werten, wenn so viele Winter gültig sind (vorläufig, E5) |
 | `min_vollstaendigkeit` | 0.90 | Mindestanteil Tage mit Messwert für einen gültigen Winter |
 | `signifikanzniveau` | 0.05 | für Trendtests |
 | `hoehenklassen_grenzen`, `hoehenklassen_namen` | 1500, 2000 | unter 1500 m, 1500 bis 2000 m, über 2000 m |
@@ -294,7 +300,7 @@ neu erzeugen):
 
 Die Grafiken G1 bis G6 werden mit `speichere_grafik()` als PNG und PDF nach
 `ausgabe/grafiken/` geschrieben. In `run_all.R` sind sie noch nicht
-eingebunden, weil sie die Winterkennzahlen aus K1 bis K4 brauchen.
+eingebunden (offen, siehe Kap. 13).
 
 ## 9 Webseite
 
@@ -349,7 +355,7 @@ erzeugt kleine künstliche Testdaten.
 |---|---|---|
 | `test-einlesen.R` | TC-14 (fehlende Spalte, Datei, Quelle), `NA` statt 0, Überschneidung, doppelte Tage, Ergänzen fehlender Tage, Messbeginn, Text statt Zahl; SLF: Tagesformat, Sommer als `NA`, TC-14 (Spalte, Datei, fremde Station, Datum) | 14 von 14 bestehen |
 | `test-pruefen.R` | Meldungen der Plausibilitätsprüfung, Datenübersicht | 6 von 6 bestehen |
-| `test-kennzahlen.R` | TC-01 bis TC-10 für K1 bis K4; Höhenklassen (FA-14); TC-13 und Randfälle für K5 | TC-01 bis TC-10 schlagen fehl, bis K1 bis K4 geschrieben sind (gewollt); Höhenklassen 2 von 2 und K5 5 von 5 bestehen |
+| `test-kennzahlen.R` | TC-01 bis TC-10 für K1 bis K4; K4 mit ungültigen und fehlenden Wintern (E5 vorläufig); Fehleingaben K1 bis K4; Höhenklassen (FA-14); TC-13 und Randfälle für K5 | alle 20 Tests bestehen (62 Prüfungen) |
 | `test-statistik.R` | TC-11, TC-12 (Trendtest), Fehlerfälle | alle bestehen (mit Paket `trend`, 30.11.2026); ohne `trend` werden TC-11 und TC-12 übersprungen |
 | `test-grafiken.R` | Export PNG/PDF, Stationsangaben, Sen-Achsenabschnitt, K6-Anteile, G1 bis G6 mit erfundenen Daten: Grafik lässt sich zeichnen, Fehler bei fehlender Spalte, Warnung bei Station ohne Höhe | 13 von 13 bestehen |
 
@@ -404,6 +410,15 @@ zusammengeführt (FA-08 verlangt dafür zuerst eine geprüfte Überlappung).
 getrennt. Erster Vergleich: an 18 376 gemeinsamen Tagen 90 % gleiche Werte,
 mittlere Abweichung −0,2 cm, Korrelation 0,997; ab 16.12.2015 98,5 % gleich.
 
+**AE-08 K1 bis K4 von Claude Code programmiert.** Ursprünglich wollte das
+Team K1 bis K4 selbst schreiben. *Entscheid (30.11.2026, auf ausdrücklichen
+Wunsch des Teams):* Claude Code programmiert die vier Funktionen nach den
+Kommentarköpfen und Testfällen TC-01 bis TC-10 des Teams. Rechenregeln
+bleiben Sache des Teams; die offene Behandlung ungültiger Winter (E5) ist
+mit dem Vorschlag aus Kap. 4 der Anforderungsanalyse vorläufig umgesetzt
+(`regel_min_gueltig = 8`). *Folgen:* Im KI-Verzeichnis der Arbeit
+ausweisen; das Team muss den Code im Coachgespräch erklären können.
+
 ## 12 Betrieb und Wartung
 
 | Aufgabe | Vorgehen |
@@ -423,15 +438,14 @@ Datei und, falls betroffen, im [README](../README.md) nachgeführt.
 
 | Punkt | Bezug |
 |---|---|
-| K1 bis K4 schreiben (Team) | AP4, TC-01 bis TC-10 |
 | SLF-Daten: Lizenz, verlangte Quellenangabe, Bezugsadresse und Stationsmetadaten (Koordinaten) nachtragen; Einlesefunktion erledigt | E2, FA-02 |
 | ARO und 5AR0: zusammenführen oder eine Reihe wählen (Überlappung geprüft, siehe AE-06) | FA-08 |
-| Behandlung ungültiger Winter im Zehnjahresfenster | E5 |
+| Behandlung ungültiger Winter im Zehnjahresfenster: vorläufig Vorschlag aus Kap. 4 umgesetzt (mind. 8 gültige, Anteil der gültigen); entscheiden und bestätigen | E5 |
 | Definition Weihnachtstage | E6 |
 | Februar oder April als Vergleichsfenster zum Dezember | E11 |
 | Quellenangabe SLF für Arosa ab 16.12.2015 | QUELLEN.md |
 | Lizenz für den eigenen Code | – |
-| G1 bis G6 in `run_all.R` einbinden, sobald K1 bis K4 laufen; Trendtabelle pro Station und Fenster (mit Achsenabschnitt für G5) erstellen | AP5, FA-27 |
+| Winterkennzahlen (K1 bis K4) und G1 bis G6 in `run_all.R` und Oberfläche einbinden; Trendtabelle pro Station und Fenster (mit Achsenabschnitt für G5) erstellen | AP5, FA-27 |
 | K5 in `run_all.R` einbinden: Anteil pro Station und Periode (erste und letzte zehn Winter, FA-11) aus K4 ableiten | FA-11, FA-12 |
 | K5 «Spanne nicht eindeutig» (nicht schneesichere Station höher als schneesichere): nur Hinweis, Darstellung im Bericht klären | FA-12 |
 | Spalte `schneetage_apr` heisst auch so, wenn E11 auf Februar entschieden wird; dann umbenennen | E11, K6 |
