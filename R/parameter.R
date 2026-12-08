@@ -19,6 +19,12 @@ parameter <- list(
   # Winter 1970/71 = 1971
   start_winter = 1971,
 
+  # Sensitivität (T5, FA-19): weitere Startwinter und Mindestvollständigkeiten,
+  # je einzeln gegenüber der Hauptvariante verändert. Das Saisonende bleibt
+  # bei 15. April (Entscheid des Teams vom 08.12.2026, keine Variante).
+  sens_start_winter     = c(1972, 1976),
+  sens_vollstaendigkeit = c(0.80, 0.95),
+
   # 100-Tage-Regel: mindestens 100 Schneetage in 7 von 10 Wintern
   min_schneetage  = 100,
   regel_winter    = 7,

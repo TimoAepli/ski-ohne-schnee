@@ -117,3 +117,27 @@ test_that("Anzeigetabellen: deutsche Spalten, ja/nein und p < 0,001", {
                          test_stationen())
   expect_true("Fenster" %in% names(rand))
 })
+
+test_that("Sensitivität: Varianten und Kernresultate pro Variante", {
+  p <- parameter
+  p$sens_start_winter <- 1972
+  p$sens_vollstaendigkeit <- 0.80
+  varianten <- sensitivitaets_varianten(p)
+  expect_equal(varianten$variante, c("Hauptvariante", "Startwinter 1972",
+                                     "Vollständigkeit 80 %"))
+  expect_equal(varianten$start_winter, c(1971, 1972, 1971))
+  expect_equal(varianten$min_vollstaendigkeit, c(0.9, 0.9, 0.8))
+
+  sens <- sensitivitaet(zwoelf_winter(), test_stationen(), p)
+  expect_equal(nrow(sens$stationen), 3 * 2)
+  hoch <- filter(sens$stationen, station_id == "HOCH")
+  # Startwinter 1972: ein Winter weniger, erste Periode verschiebt sich
+  expect_equal(hoch$winter_anzahl, c(12, 11, 12))
+  expect_equal(hoch$periode_erste, c("1971–1980", "1972–1981", "1971–1980"))
+  expect_true(all(hoch$regel_erste))
+  expect_false(any(filter(sens$stationen, station_id == "TIEF")$regel_erste))
+  expect_equal(unique(sens$grenze$variante), varianten$variante)
+  t5 <- tabelle_sensitivitaet(sens, test_stationen())
+  expect_equal(t5$Variante[1], "Hauptvariante")
+  expect_match(t5$`Regel erste zehn Winter`[1], "^ja [(]")
+})

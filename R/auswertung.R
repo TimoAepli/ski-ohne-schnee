@@ -124,3 +124,102 @@ tabelle_trends <- function(trends, stationen) {
            `p-Wert` = p_wert, Signifikant = signifikant, Hinweis = hinweis) |>
     rename(any_of(c(Fenster = "fenster")))
 }
+
+
+# --- Sensitivität (T5, FA-19) ------------------------------------------------
+# Wiederholt die ganze Auswertung mit veränderten Parametern. Es kommt keine
+# neue Rechenregel dazu; nur berechne_resultate() läuft mehrmals.
+
+# Zweck:   Liste der Varianten: die Hauptvariante und je eine Variante pro
+#          Wert aus parameter$sens_start_winter und sens_vollstaendigkeit.
+# Eingabe: parameter Liste aus parameter.R
+# Ausgabe: Tabelle variante (Text), start_winter, min_vollstaendigkeit,
+#          hauptvariante (TRUE/FALSE); eine Zeile pro Variante
+sensitivitaets_varianten <- function(parameter) {
+  prozent_text <- function(x) paste0(round(x * 100), " %")
+  haupt <- tibble(variante = "Hauptvariante",
+                  start_winter = parameter$start_winter,
+                  min_vollstaendigkeit = parameter$min_vollstaendigkeit,
+                  hauptvariante = TRUE)
+  start <- tibble(variante = paste("Startwinter", parameter$sens_start_winter),
+                  start_winter = parameter$sens_start_winter,
+                  min_vollstaendigkeit = parameter$min_vollstaendigkeit,
+                  hauptvariante = FALSE)
+  voll <- tibble(variante = paste("Vollständigkeit",
+                                  prozent_text(parameter$sens_vollstaendigkeit)),
+                 start_winter = parameter$start_winter,
+                 min_vollstaendigkeit = parameter$sens_vollstaendigkeit,
+                 hauptvariante = FALSE)
+  bind_rows(haupt, start, voll)
+}
+
+# Zweck:   Kernresultate eines Laufs pro Station: mittlere Schneetage, Trend
+#          und 100-Tage-Regel in der ersten und letzten Periode (T4).
+# Eingabe: resultate Ausgabe von berechne_resultate()
+# Ausgabe: Tabelle station_id, winter_anzahl, winter_gueltig,
+#          mittel_schneetage, sen_steigung_jahrzehnt, p_wert, signifikant,
+#          regel_erste, regel_letzte (TRUE/FALSE/NA)
+kernresultate <- function(resultate) {
+  perioden <- resultate$perioden
+  namen <- levels(perioden$periode)
+  regel <- function(nr) {
+    perioden |>
+      filter(periode == namen[nr]) |>
+      select(station_id, schneesicher)
+  }
+  resultate$winter |>
+    group_by(station_id) |>
+    summarise(winter_anzahl = n(), winter_gueltig = sum(gueltig),
+              mittel_schneetage = mean(schneetage), .groups = "drop") |>
+    left_join(select(resultate$trends, station_id, sen_steigung_jahrzehnt,
+                     p_wert, signifikant), by = "station_id") |>
+    left_join(rename(regel(1), regel_erste = schneesicher),
+              by = "station_id") |>
+    left_join(rename(regel(length(namen)), regel_letzte = schneesicher),
+              by = "station_id") |>
+    mutate(periode_erste = namen[1], periode_letzte = namen[length(namen)])
+}
+
+# Zweck:   Rechnet alle Varianten aus sensitivitaets_varianten() und stellt
+#          die Kernresultate und die Schneesicherheitsgrenze (K5) zusammen.
+# Eingabe: tage, stationen, parameter (wie berechne_resultate)
+# Ausgabe: Liste mit
+#          stationen  Kernresultate pro Variante und Station (T5)
+#          grenze     K5 pro Variante und Periode
+sensitivitaet <- function(tage, stationen, parameter) {
+  varianten <- sensitivitaets_varianten(parameter)
+  kern <- list()
+  grenze <- list()
+  for (i in seq_len(nrow(varianten))) {
+    p <- parameter
+    p$start_winter <- varianten$start_winter[i]
+    p$min_vollstaendigkeit <- varianten$min_vollstaendigkeit[i]
+    resultate <- berechne_resultate(tage, stationen, p)
+    kopf <- varianten[i, ]
+    kern[[i]] <- bind_cols(kopf, kernresultate(resultate))
+    grenze[[i]] <- bind_cols(kopf, mutate(resultate$grenze,
+                                          periode = as.character(periode)))
+  }
+  list(stationen = bind_rows(kern), grenze = bind_rows(grenze))
+}
+
+# Zweck:   T5 zum Anzeigen: eine Zeile pro Station und Variante, deutsche
+#          Spaltennamen, ja/nein.
+# Eingabe: sens Ausgabe von sensitivitaet(), stationen Stationsliste
+# Ausgabe: Tabelle
+tabelle_sensitivitaet <- function(sens, stationen) {
+  sens$stationen |>
+    left_join(select(stationen, station_id, station_name), by = "station_id") |>
+    mutate(regel_erste = paste0(ja_nein(regel_erste), " (", periode_erste, ")"),
+           regel_letzte = paste0(ja_nein(regel_letzte), " (", periode_letzte,
+                                 ")"),
+           signifikant = ja_nein(signifikant)) |>
+    arrange(station_name, desc(hauptvariante)) |>
+    select(Station = station_name, Variante = variante,
+           `Gültige Winter` = winter_gueltig,
+           `Mittlere Schneetage` = mittel_schneetage,
+           `Trend pro Jahrzehnt` = sen_steigung_jahrzehnt,
+           Signifikant = signifikant,
+           `Regel erste zehn Winter` = regel_erste,
+           `Regel letzte zehn Winter` = regel_letzte)
+}

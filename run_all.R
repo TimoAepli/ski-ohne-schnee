@@ -65,7 +65,7 @@ message("Winterkennzahlen: ", nrow(resultate$winter), " Winter, davon ",
         sum(resultate$winter$gueltig), " gültig")
 ohne_trend <- filter(resultate$trends, is.na(sen_steigung))
 if (nrow(ohne_trend) > 0) {
-  message("Kein Trend (ungültige Winter in der Reihe): ",
+  message("Kein Trend (fehlende Winter in der Reihe): ",
           paste(ohne_trend$station_id, collapse = ", "))
 }
 
@@ -78,4 +78,12 @@ uebersichten <- zeichne_uebersichten(resultate, stationen, parameter)
 for (name in names(uebersichten)) {
   speichere_grafik(uebersichten[[name]], name)
 }
+
+# 7. Sensitivität (T5): ganze Auswertung mit anderen Startwintern und
+#    Mindestvollständigkeiten (Varianten in R/parameter.R)
+sens <- sensitivitaet(tage, stationen, parameter)
+write_csv(sens$stationen, "ausgabe/tabellen/sensitivitaet.csv", na = "")
+write_csv(sens$grenze, "ausgabe/tabellen/sensitivitaet_grenze.csv", na = "")
+message("Sensitivität: ", length(unique(sens$stationen$variante)),
+        " Varianten gerechnet")
 message("Fertig.")
