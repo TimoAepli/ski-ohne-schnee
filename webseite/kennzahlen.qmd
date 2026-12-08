@@ -26,7 +26,8 @@ Schneetag hat mindestens `r parameter$schwellenwert_cm` cm Schnee.
 ## Schneetage pro Winter
 
 G1 zeigt für jede Station die Schneetage pro Winter mit der Trendgerade nach
-Sen. Leere Punkte sind ungültige Winter (zu viele Tage ohne Messwert).
+Sen. Leere Punkte sind ungültige Winter (zu viele Tage ohne Messwert); sie
+gehen mit den gezählten Schneetagen in den Trend ein.
 
 ```{r}
 #| label: g1
@@ -59,10 +60,12 @@ schneesicher, wenn in `r parameter$regel_winter` von
 `r parameter$regel_fenster` aufeinanderfolgenden Wintern genug Schnee lag.
 G3 zeigt diesen Anteil im gleitenden Zehnjahresfenster.
 
-::: {.callout-warning}
-Vorläufige Regel (Entscheid E5 noch offen): Ein Fenster wird nur gewertet,
-wenn mindestens `r parameter$regel_min_gueltig` seiner Winter gültig sind.
-Der Anteil bezieht sich dann auf die gültigen Winter.
+::: {.callout-note}
+Ungültige Winter (zu viele Tage ohne Messwert, Entscheid E5): Hat ein
+solcher Winter trotz der fehlenden Tage mindestens
+`r parameter$min_schneetage` Schneetage, zählt er als schneesicher. Sonst
+wird er weggelassen, und die übrigen Winter müssen die
+`r parameter$regel_winter` schneesicheren Winter erreichen.
 :::
 
 ```{r}
@@ -119,8 +122,7 @@ uebersichten$g6
 #| label: ohne-trend
 #| results: asis
 if (nrow(ohne_trend) > 0) {
-  cat("Ohne Trend, weil ungültige oder fehlende Winter in der Reihe liegen",
-      "(Entscheid E5 offen):",
+  cat("Ohne Trend, weil Winter in der Reihe fehlen:",
       paste(ohne_trend$station_name, collapse = ", "), "\n\n")
 }
 ```
@@ -131,9 +133,12 @@ tabelle_trends(resultate$trends, stationen) |>
   knitr::kable(digits = 1, format.args = komma)
 ```
 
-G5 zeigt den Anteil der Schneetage im Dezember und im
-`r parameter$rand_vergleich_name` (Vergleichsmonat noch offen, Entscheid
-E11), mit Trendgerade.
+G5 zeigt den Anteil der Schneetage im Dezember, in den Weihnachtsferien
+(`r parameter$weihnacht_beginn_tag`.`r parameter$weihnacht_beginn_monat`.
+bis `r parameter$weihnacht_ende_tag`.`r parameter$weihnacht_ende_monat`.)
+und vom `r parameter$rand_vergleich_beginn_tag`. bis
+`r parameter$rand_vergleich_ende_tag`. `r parameter$rand_vergleich_name`,
+mit Trendgerade.
 
 ```{r}
 #| label: g5

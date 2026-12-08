@@ -23,7 +23,7 @@ website:
       - href: interaktiv.qmd
         text: Schneehöhe interaktiv
   page-footer:
-    center: "Daten: Quelle: MeteoSchweiz (CC BY 4.0), SLF · IDPA BM 1, GBS St. Gallen"
+    center: "Daten: SLF · IDPA BM 1, GBS St. Gallen"
 
 format:
   html:
