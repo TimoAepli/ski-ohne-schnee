@@ -73,6 +73,11 @@ Quellenangabe. Bis zur Klärung steht in den Grafiken «Quelle: SLF».
 | slf/5AR0_Arosa_1953.csv | Arosa | 01.10.1953 | 22.11.2026 |
 | slf/5SE0_Sedrun_1967.csv | Sedrun | 29.10.1967 | 22.11.2026 |
 | slf/7DI0_Bernina_Diavolezza_1945.csv | Bernina Diavolezza | 01.11.1945 | 22.11.2026 |
+| slf/3EL0_Elm_1989.csv | Elm | 01.10.1989 | 06.12.2026 |
+
+Die Datei von Elm hat uns das Team am 08.12.2026 übergeben (Originalname
+`3EL0.csv`, nur umbenannt, Inhalt Byte für Byte gleich). Höhe 1690 m laut
+Stationsliste unten.
 
 ### Stationsliste (Höhen)
 

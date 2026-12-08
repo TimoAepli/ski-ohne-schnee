@@ -1,4 +1,5 @@
 gebiet;bergbahn;region;station_id;station_name;quelle;hoehe_station_m;hoehe_tal_m;hoehe_berg_m;distanz_km;bemerkung
+Elm im Sernftal;;Ostschweiz;3EL0;Elm;SLF;1690;1020;2105;;Tagesdatei SLF 3EL0_Elm_1989.csv, Schneehöhe ab 01.10.1989 (erster Winter 1989/90, keine Werte für die ersten zehn Winter ab 1970/71). Höhe aus der SLF-Stationsliste (Messfelder)
 Braunwald;;Ostschweiz;3BR0;Braunwald;SLF;1310;1236;1901;;Tagesdatei SLF 3BR0_Braunwald_1953.csv, Schneehöhe ab 30.10.1953. Höhe aus der SLF-Stationsliste (Messfelder)
 ;;Ostschweiz;3FB0;Flumserberg;SLF;1310;;;;Tagesdatei SLF 3FB0_Flumserberg_1952.csv, Schneehöhe ab 01.11.1952. Höhe aus der SLF-Stationsliste (Messfelder)
 Arosa Lenzerheide;;Graubünden;5AR0;Arosa;SLF;1845;1229;2865;;Tagesdatei SLF 5AR0_Arosa_1953.csv, Schneehöhe ab 01.10.1953. Höhe aus der SLF-Stationsliste (Messfelder)
