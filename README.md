@@ -61,8 +61,9 @@ mindestens 7 von 10 aufeinanderfolgenden Wintern schneesicher sind.
 | Webseite | Statische Quarto-Seite mit Stationen, Kennzahlen (G1 bis G6, K5, Trends) und interaktiver Grafik | online |
 
 Ausgewertete Stationen (nur SLF, Entscheid vom 08.12.2026): Braunwald
-(1310 m), Flumserberg (1310 m), Arosa (1845 m), Sedrun (1413 m) und Bernina
-Diavolezza (2090 m), Schneehöhe ab 1945 bis 1967. Hauptvariante: Winter ab
+(1310 m), Flumserberg (1310 m), Sedrun (1413 m), Elm (1690 m), Arosa
+(1845 m) und Bernina Diavolezza (2090 m). Schneehöhe ab 1945 bis 1967, bei
+Elm erst ab 1989/90. Hauptvariante: Winter ab
 1970/71, Saisonfenster 1. Dezember bis 15. April.
 
 ## Schnellstart
@@ -128,7 +129,7 @@ ski-ohne-schnee/
 ## Daten und Quellen
 
 - **Schneehöhen SLF:** WSL-Institut für Schnee- und Lawinenforschung SLF,
-  Tageswerte von fünf Messfeldern (eine CSV-Datei pro Station, Spalte `HS`).
+  Tageswerte von sechs Messfeldern (eine CSV-Datei pro Station, Spalte `HS`).
   Lizenz und verlangte Quellenangabe noch offen; vorläufig «Quelle: SLF».
   Dateien und Bezugsdaten: [daten/roh/QUELLEN.md](daten/roh/QUELLEN.md).
 - **MeteoSchweiz:** Die Schneehöhen der MeteoSchweiz (ogd-nime) liegen noch
