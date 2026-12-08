@@ -141,3 +141,14 @@ test_that("Sensitivität: Varianten und Kernresultate pro Variante", {
   expect_equal(t5$Variante[1], "Hauptvariante")
   expect_match(t5$`Regel erste zehn Winter`[1], "^ja [(]")
 })
+
+test_that("Winterkennzahlen: laufender Winter wird weggelassen und gemeldet", {
+  # Messwerte bis 10.12.1972: Winter 1973 hat erst begonnen
+  tage <- bind_rows(mache_winter(1971, 50), mache_winter(1972, 50),
+                    tibble(station_id = "TST",
+                           datum = seq(as.Date("1972-12-01"),
+                                       as.Date("1972-12-10"), by = "day"),
+                           hs_cm = 50, quelle = "SLF"))
+  expect_message(winter <- winterkennzahlen(tage, parameter), "1973")
+  expect_equal(winter$winter, c(1971, 1972))
+})

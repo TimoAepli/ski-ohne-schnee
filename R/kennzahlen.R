@@ -466,7 +466,9 @@ zaehle_teilfenster <- function(tage, beginn_monat, beginn_tag, ende_monat,
 # Ausgabe: Tabelle, eine Zeile pro Station und Winter: station_id, winter,
 #          schneetage, schneetage_obergrenze, tage_erwartet, tage_gemessen,
 #          vollstaendigkeit, gueltig, schneesicher, schneetage_dez,
-#          schneetage_weihnacht, schneetage_apr
+#          schneetage_weihnacht, schneetage_apr.
+#          Ein Winter, dessen Saisonfenster nach dem letzten Messwert endet
+#          (laufender Winter), wird weggelassen und gemeldet.
 winterkennzahlen <- function(tage, parameter) {
   ergebnis <- zaehle_schneetage(tage, parameter) |>
     inner_join(berechne_vollstaendigkeit(tage, parameter),
@@ -480,8 +482,17 @@ winterkennzahlen <- function(tage, parameter) {
     names(teil)[names(teil) == "schneetage"] <- liste$spalte[i]
     ergebnis <- left_join(ergebnis, teil, by = c("station_id", "winter"))
   }
+  # Datenstand: letzter Tag mit Messwert über alle Stationen
+  stand <- max(tage$datum[!is.na(tage$hs_cm)])
+  saisonende <- make_date(ergebnis$winter, parameter$saison_ende_monat,
+                          parameter$saison_ende_tag)
+  laufend <- unique(ergebnis$winter[saisonende > stand])
+  if (length(laufend) > 0) {
+    message("Laufender Winter weggelassen (Saison endet nach dem Datenstand ",
+            format(stand, "%d.%m.%Y"), "): ", paste(laufend, collapse = ", "))
+  }
   ergebnis <- ergebnis |>
-    filter(winter >= parameter$start_winter) |>
+    filter(winter >= parameter$start_winter, saisonende <= stand) |>
     arrange(station_id, winter)
   if (nrow(ergebnis) == 0) {
     stop("Keine Winter ab dem Startwinter ", parameter$start_winter,
