@@ -132,7 +132,7 @@ Jede Kennzahl ist hier so definiert, dass wir sie von Hand nachrechnen können; 
 |----|----|----|
 | Schwellenwert Schneehöhe | 30 cm (festgelegt) | keine |
 | Saisonbeginn | 1\. Dezember | keine |
-| Saisonende | 15\. April | 30\. April |
+| Saisonende | 15\. April | keine (Entscheid 08.12.2026) |
 | Erster Winter | 1970/71 | 1971/72, 1975/76 |
 | Mindestzahl Schneetage | 100 | keine |
 | Regel im Zehnjahresfenster | 7 von 10 Wintern | keine |
@@ -240,7 +240,7 @@ Von 28 Anforderungen sind 22 Muss, 4 Soll und 2 Kann; die Muss-Anforderungen rei
 | FA-16 | Mann-Kendall-Test mit Bindungskorrektur und Sen-Steigung pro Station und pro Teilfenster, gerechnet mit dem R-Paket `trend` (keine eigene Implementierung); Ausgabe von S, Z, p-Wert, Steigung pro Jahrzehnt, Anzahl Winter (K7) | Muss | H1, TF3 |
 | FA-17 | Streudiagramm-Matrix aller Variablenpaare mit Korrelationskoeffizient (K8) | Muss | Coachgespräch |
 | FA-18 | Lineare Regression für gewählte Variablenpaare mit Steigung, Achsenabschnitt, R² und p-Wert | Muss | H2, H3, TF4 |
-| FA-19 | Sensitivitätslauf: alle Kennzahlen und Trends zusätzlich mit Saisonende 30. April und mit Startwinter 1971/72 und 1975/76; Ergebnis als Vergleichstabelle | Muss | offene Entscheide |
+| FA-19 | Sensitivitätslauf: alle Kennzahlen und Trends zusätzlich mit Startwinter 1971/72 und 1975/76 und mit Mindestvollständigkeit 80 % und 95 %; Ergebnis als Vergleichstabelle. Saisonende ohne Variante (Entscheid 08.12.2026: immer 15. April) | Muss | offene Entscheide |
 | FA-21 | Spearman-Rangkorrelation als Ergänzung bei wenigen Datenpunkten | Kann | H3 |
 
 **Wirtschaft**

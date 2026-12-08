@@ -198,6 +198,10 @@ Verbindet die Funktionen zu den Resultaten, die `run_all.R` speichert und
 | `tabelle_grenze(grenze)` | K5-Tabelle mit deutschen Spaltennamen zum Anzeigen |
 | `tabelle_perioden(perioden, stationen)` | T4-Tabelle: Anteil in Prozent, Regel erfüllt ja/nein |
 | `tabelle_trends(trends, stationen)` | Trendtabelle (T3 oder Saisonränder); p-Wert als Text, «< 0,001» bei sehr kleinen Werten |
+| `sensitivitaets_varianten(parameter)` | T5: Hauptvariante und je eine Variante pro Wert aus `sens_start_winter` und `sens_vollstaendigkeit` |
+| `kernresultate(resultate)` | pro Station: Anzahl Winter, gültige Winter, mittlere Schneetage, Trend (Sen pro Jahrzehnt, p, signifikant), 100-Tage-Regel in erster und letzter Periode |
+| `sensitivitaet(tage, stationen, parameter)` | rechnet `berechne_resultate()` für jede Variante; Liste mit `stationen` (Kernresultate) und `grenze` (K5 pro Variante) |
+| `tabelle_sensitivitaet(sens, stationen)` | T5 zum Anzeigen, Hauptvariante zuerst |
 
 ### R/parameter.R
 
@@ -207,7 +211,7 @@ Benannte Liste `parameter` mit allen Einstellungen (siehe Kapitel 6).
 
 | Datei | Zweck |
 |---|---|
-| `run_all.R` | ganze Auswertung: einlesen, prüfen, Übersicht und Kontrollgrafiken, Kennzahlen, Trends, Tabellen und Grafiken G1 bis G6 schreiben |
+| `run_all.R` | ganze Auswertung: einlesen, prüfen, Übersicht und Kontrollgrafiken, Kennzahlen, Trends, Tabellen und Grafiken G1 bis G6 schreiben, Sensitivität T5 |
 | `app.R` | lokale Shiny-App: Station und Zeitraum wählen, Grafik, Lücken, Auffälligkeiten; Registerkarten «Schneetage» (G1, G2), «100-Tage-Regel» (G3, G4, K5, T4) und «Trends und Saisonränder» (G6, T3, G5); rechnet beim Start mit `berechne_resultate()` |
 
 ## 5 Datenmodell
@@ -277,6 +281,8 @@ Alle Werte in [R/parameter.R](../R/parameter.R). Im Code steht
 | `saison_beginn_monat`, `saison_beginn_tag` | 12, 1 | Saisonbeginn 1. Dezember |
 | `saison_ende_monat`, `saison_ende_tag` | 4, 15 | Saisonende 15. April |
 | `start_winter` | 1971 | erster Winter (Winter = Jahr des Januars) |
+| `sens_start_winter` | 1972, 1976 | Sensitivität T5: weitere Startwinter |
+| `sens_vollstaendigkeit` | 0,80, 0,95 | Sensitivität T5: weitere Mindestvollständigkeiten; Saisonende ohne Variante (Entscheid 08.12.2026) |
 | `min_schneetage` | 100 | schneesicherer Winter |
 | `regel_winter`, `regel_fenster` | 7, 10 | 100-Tage-Regel: 7 von 10 Wintern |
 | `min_vollstaendigkeit` | 0.90 | Mindestanteil Tage mit Messwert für einen gültigen Winter |
@@ -330,7 +336,9 @@ neu erzeugen):
 | `ausgabe/tabellen/hundert_tage_regel.csv` | T4: erste und letzte zehn Winter pro Station |
 | `ausgabe/tabellen/schneesicherheitsgrenze.csv` | K5 pro Periode |
 | `ausgabe/tabellen/trends_schneetage.csv` | T3: Trend der Schneetage pro Station |
-| `ausgabe/tabellen/trends_saisonraender.csv` | Trend der Anteile Dezember und Vergleichsfenster |
+| `ausgabe/tabellen/trends_saisonraender.csv` | Trend der Anteile Dezember, Weihnachten und Vergleichsfenster |
+| `ausgabe/tabellen/sensitivitaet.csv` | T5: Kernresultate pro Variante und Station |
+| `ausgabe/tabellen/sensitivitaet_grenze.csv` | T5: Schneesicherheitsgrenze K5 pro Variante und Periode |
 | `ausgabe/grafiken/g1_schneetage_<id>.png/.pdf`, `g2` bis `g6` | Grafiken G1 bis G6 (PNG und PDF) |
 
 Die Grafiken G1 bis G6 schreibt `speichere_grafik()` als PNG und PDF.
@@ -348,7 +356,7 @@ Statische Webseite mit [Quarto](https://quarto.org/). R rechnet beim
 | `webseite/_laden.R` | gemeinsamer Start aller Seiten: Funktionen aus `R/` laden, Daten einlesen, `berechne_resultate()` und `zeichne_uebersichten()` aufrufen |
 | `webseite/index.qmd` | Startseite: Zweck, Stationsliste, Stand |
 | `webseite/stationen.qmd` | pro Station Registerkarten: Schneehöhe, Datenlücken, Auffälligkeiten (ggplot2 als SVG) |
-| `webseite/kennzahlen.qmd` | Kennzahlen: G1 pro Station in Registerkarten, G2; 100-Tage-Regel mit G3, G4, Tabelle K5 und T4; Trends mit G6, T3, G5 und Trends der Saisonränder. Werte aus `parameter` im Text, Hinweis zur Regel für ungültige Winter (E5) |
+| `webseite/kennzahlen.qmd` | Kennzahlen: G1 pro Station in Registerkarten, G2; 100-Tage-Regel mit G3, G4, Tabelle K5 und T4; Trends mit G6, T3, G5 und Trends der Saisonränder; Sensitivität T5 mit K5 pro Variante. Werte aus `parameter` im Text, Hinweis zur Regel für ungültige Winter (E5) |
 | `webseite/interaktiv.qmd` | interaktive Grafik: Station, Zeitraum, Tooltip (Observable JS) |
 | `webseite/_site/` | gebaute Seite, nicht im Repo |
 
@@ -393,7 +401,7 @@ erzeugt kleine künstliche Testdaten.
 | `test-pruefen.R` | Meldungen der Plausibilitätsprüfung, Datenübersicht | 6 von 6 bestehen |
 | `test-kennzahlen.R` | TC-01 bis TC-10 für K1 bis K4; K4 mit ungültigen und fehlenden Wintern (E5); Fehleingaben K1 bis K4; Höhenklassen (FA-14); TC-13 und Randfälle für K5 | alle 21 Tests bestehen (64 Prüfungen) |
 | `test-statistik.R` | TC-11, TC-12 (Trendtest), Fehlerfälle | alle bestehen (mit Paket `trend`, 30.11.2026); ohne `trend` werden TC-11 und TC-12 übersprungen |
-| `test-auswertung.R` | Teilfenster (Dezember, Weihnachten über den Jahreswechsel, April), Winterkennzahlen, Vergleichsperioden, Trends pro Gruppe (ungültiger Winter zählt, fehlender gibt Hinweis), `berechne_resultate` und alle Grafiken mit Testdaten, Anzeigetabellen | 6 von 6 bestehen (45 Prüfungen) |
+| `test-auswertung.R` | Teilfenster (Dezember, Weihnachten über den Jahreswechsel, April), Winterkennzahlen, Vergleichsperioden, Trends pro Gruppe (ungültiger Winter zählt, fehlender gibt Hinweis), `berechne_resultate` und alle Grafiken mit Testdaten, Anzeigetabellen, Sensitivität (Varianten, verschobene erste Periode) | 7 von 7 bestehen (56 Prüfungen) |
 | `test-grafiken.R` | Export PNG/PDF, Stationsangaben, Sen-Achsenabschnitt, K6-Anteile, G1 bis G6 mit erfundenen Daten: Grafik lässt sich zeichnen, Fehler bei fehlender Spalte, Warnung bei Station ohne Höhe | 13 von 13 bestehen |
 
 Ausführen: `Rscript -e "testthat::test_dir('tests')"`
@@ -503,5 +511,6 @@ Datei und, falls betroffen, im [README](../README.md) nachgeführt.
 | K5 1971–1980: «Spanne nicht eindeutig» (Sedrun 1413 m nicht schneesicher, Flumserberg 1310 m schneesicher), Gerade bei 1243 m unter allen Stationen; Darstellung im Bericht klären | FA-12 |
 | Skigebiet für 3FB0, 5SE0, 7DI0 festlegen und Höhen nachtragen; `bergbahn` und `distanz_km` in `stationen.csv` füllen (Schlüssel zu `wirtschaft.csv`, Messpunkt für die Distanz festlegen) | T1, FA-23 |
 | Temperatur (E8): Tagesmittel `tre200d0` der MeteoSchweiz-Stationen Elm (für Braunwald und Flumserberg), Arosa, Disentis (Sedrun), Segl-Maria (Bernina Diavolezza) einlesen, Wintermittel, Trend und Grafik | E8, H2 |
-| Sensitivität T5: Saisonende 30. April, Startwinter 1972 und 1976 | E3, E4, T5 |
+| Sensitivität: Die Varianten der Vollständigkeit (80 %, 95 %) ändern die Kernresultate nicht, weil ungültige Winter seit E5 mit den gezählten Schneetagen zählen; nur die Zahl gültiger Winter ändert. Der Startwinter verändert dagegen Trends (z. B. Braunwald signifikant ab 1972) und die erste Periode. Im Bericht einordnen | T5, FA-19 |
+| K5 bei Startwinter 1972 und 1976: Gerade ergibt eine negative Grenzhöhe (fast alle Stationen schneesicher, flache Gerade); bei 1972 keine Spanne (alle schneesicher). Nur Hinweis, nicht korrigiert | T5, FA-12 |
 | Saisonränder April und Weihnachten: Sen-Steigung bei fast allen Stationen genau 0, obwohl der Mann-Kendall-Test signifikant ist. Ursache: viele gleiche Werte (Anteil oft 0 oder 1), der Median der Steigungen ist dann 0. Kein Rechenfehler; Darstellung in G5 und im Bericht klären | K6, K7 |

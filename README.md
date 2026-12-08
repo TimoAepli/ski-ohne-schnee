@@ -56,7 +56,8 @@ mindestens 7 von 10 aufeinanderfolgenden Wintern schneesicher sind.
 | AP1–AP3 | Stationen, Projektgerüst, Einlesen und Prüfen der MeteoSchweiz- und SLF-Daten | erledigt (SLF: Lizenz offen) |
 | AP4 | Kennzahlen K1 bis K4, Höhenklassen | K1 bis K4 und Höhenklassen (FA-14) erledigt, TC-01 bis TC-10 bestehen; ungültige Winter nach Entscheid E5 des Teams; Weihnachtsfenster 20.12. bis 6.1. (E6) |
 | AP5 | Trendtest (FA-16), Grafiken G1 bis G6 | Trendtest mit TC-11, TC-12 erledigt; Schneesicherheitsgrenze K5 mit TC-13 erledigt; Grundgerüst G1 bis G6 mit Export erledigt, in `run_all.R`, Shiny-App und Webseite eingebunden |
-| AP6–AP8 | Sensitivität, Temperatur (E8), Wirtschaftsdaten, Grafiken G7 bis G10 | offen |
+| AP6 | Sensitivität T5 (FA-19) | erledigt: Startwinter 1972 und 1976, Vollständigkeit 80 % und 95 %; Saisonende immer 15. April |
+| AP7–AP8 | Temperatur (E8), Wirtschaftsdaten, Grafiken G7 bis G10 | offen |
 | Webseite | Statische Quarto-Seite mit Stationen, Kennzahlen (G1 bis G6, K5, Trends) und interaktiver Grafik | online |
 
 Ausgewertete Stationen (nur SLF, Entscheid vom 08.12.2026): Braunwald
