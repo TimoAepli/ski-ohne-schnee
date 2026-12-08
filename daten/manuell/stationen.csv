@@ -1,8 +1,6 @@
 gebiet;bergbahn;region;station_id;station_name;quelle;hoehe_station_m;hoehe_tal_m;hoehe_berg_m;distanz_km;bemerkung
-Elm im Sernftal;;Ostschweiz;ELM;Elm;MeteoSchweiz;958;1020;2105;;Schneehöhe laut Dateninventar ab 01.01.1949. Gewählt statt Wildhaus (WHA), weil dort 1981 bis 1997 alle Werte fehlen
-Arosa Lenzerheide;;Graubünden;ARO;Arosa;MeteoSchweiz;1878;1229;2865;;Schneehöhe laut Dateninventar ab 01.07.1949. Ab 16.12.2015 ist das SLF Dateneigner. Standort- oder Methodenwechsel noch nicht geprüft
 Braunwald;;Ostschweiz;3BR0;Braunwald;SLF;1310;1236;1901;;Tagesdatei SLF 3BR0_Braunwald_1953.csv, Schneehöhe ab 30.10.1953. Höhe aus der SLF-Stationsliste (Messfelder)
 ;;Ostschweiz;3FB0;Flumserberg;SLF;1310;;;;Tagesdatei SLF 3FB0_Flumserberg_1952.csv, Schneehöhe ab 01.11.1952. Höhe aus der SLF-Stationsliste (Messfelder)
-Arosa Lenzerheide;;Graubünden;5AR0;Arosa;SLF;1845;1229;2865;;Tagesdatei SLF 5AR0_Arosa_1953.csv, Schneehöhe ab 01.10.1953. Nicht mit ARO (MeteoSchweiz) zusammengeführt, Überlappung noch nicht geprüft (FA-08). Höhe aus der SLF-Stationsliste (Messfelder)
+Arosa Lenzerheide;;Graubünden;5AR0;Arosa;SLF;1845;1229;2865;;Tagesdatei SLF 5AR0_Arosa_1953.csv, Schneehöhe ab 01.10.1953. Höhe aus der SLF-Stationsliste (Messfelder)
 ;;Graubünden;5SE0;Sedrun;SLF;1413;;;;Tagesdatei SLF 5SE0_Sedrun_1967.csv, Schneehöhe ab 30.10.1967 (Winter 1970/71 vorhanden). Höhe aus der SLF-Stationsliste (Messfelder)
 ;;Graubünden;7DI0;Bernina Diavolezza;SLF;2090;;;;Tagesdatei SLF 7DI0_Bernina_Diavolezza_1945.csv, Schneehöhe ab 01.11.1945. Höhe aus der SLF-Stationsliste (Messfelder)

@@ -2,6 +2,10 @@
 
 Alle Dateien in `daten/roh/` sind unveränderte Originale.
 
+**Seit 08.12.2026** wertet das Programm nur noch die SLF-Dateien aus
+(Entscheid des Teams). Die MeteoSchweiz-Dateien unten bleiben als Original
+liegen, gehören aber nicht mehr zu einer Station in `stationen.csv`.
+
 **Lizenz:** Creative Commons CC BY 4.0
 (Nutzungsbedingungen: https://opendatadocs.meteoswiss.ch/general/terms-of-use)
 
