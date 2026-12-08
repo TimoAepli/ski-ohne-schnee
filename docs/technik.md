@@ -1,7 +1,7 @@
 # Technische Dokumentation
 
 Auswertungsprogramm «Ski ohne Schnee?»
-Stand: 30.11.2026 · Gilt für den Stand von `master`
+Stand: 08.12.2026 · Gilt für den Stand von `master`
 
 Diese Dokumentation beschreibt, wie das Programm aufgebaut ist und
 funktioniert. *Was* es berechnen muss (Kennzahlen, Rechenregeln,
@@ -164,14 +164,17 @@ K6 und Höhenklassen.
 | `zaehle_schneetage(tage, parameter)` | K1: Schneetage (≥ Schwellenwert) pro Station und Winter, Untergrenze `schneetage` und Obergrenze `schneetage_obergrenze` (fehlende Tage, auch ganz fehlende Zeilen, zählen als Schneetag) |
 | `berechne_vollstaendigkeit(tage, parameter)` | K2: `tage_erwartet` (136/137), `tage_gemessen`, `vollstaendigkeit`, `gueltig` |
 | `ist_schneesicher(schneetage, parameter)` | K3: TRUE ab `min_schneetage`; NA bleibt NA |
-| `hundert_tage_regel(winterwerte, parameter)` | K4: gleitendes Fenster aus `regel_fenster` Wintern (`zoo::rollsumr`), Ausgabe `winter` (letzter Winter), `winter_gueltig`, `winter_schneesicher`, `anteil_schneesicher`, `schneesicher`. Vorläufig (E5): gewertet nur mit mindestens `regel_min_gueltig` gültigen Wintern, Anteil bezogen auf die gültigen; fehlende Winter zählen als ungültig; massgebend ist die Untergrenze |
+| `hundert_tage_regel(winterwerte, parameter)` | K4: gleitendes Fenster aus `regel_fenster` Wintern (`zoo::rollsumr`), Ausgabe `winter` (letzter Winter), `winter_gueltig`, `winter_schneesicher`, `anteil_schneesicher`, `schneesicher`. Schneesicher bei mindestens `regel_winter` schneesicheren Wintern im Fenster; `anteil_schneesicher` = Anzahl / `regel_fenster`. Ungültige Winter (E5): mit mindestens `min_schneetage` gezählten Schneetagen schneesicher, sonst weggelassen; ganz fehlende Winter nie schneesicher; massgebend ist die Untergrenze |
 | `hoehenklasse(hoehe_m, grenzen, namen)` | teilt Stationshöhen in Höhenklassen ein (FA-14); genau 1500 m und genau 2000 m gehören zu «1500 bis 2000 m» |
 | `grenze_einer_periode(hoehe, anteil, grenze_anteil)` | Hilfsfunktion zu K5 für eine Periode: Gerade A = a + b·h mit `lm`, Grenzhöhe h\* = (0,7 − a)/b, Spanne und Hinweise |
 | `schneesicherheitsgrenze(anteile, stationen, parameter)` | K5: pro Periode Spanne zwischen höchster nicht schneesicherer und tiefster schneesicherer Station (Hauptresultat) sowie Gerade und Grenzhöhe (nur Illustration); Eingabe `station_id`, `periode`, `anteil_schneesicher` aus K4; Ausgabe passt direkt in G4. Randfälle (alle oder keine Station schneesicher, nur eine Höhe, waagrechte oder fallende Gerade, Grenze ausserhalb der Stationshöhen, Spanne verkehrt) stehen in `hinweis` statt Abbruch; ohne Höhe oder Anteil mit Warnung weggelassen |
-| `zaehle_teilfenster(tage, monat, beginn_tag, ende_tag, parameter)` | Schneetage in einem Teilfenster innerhalb eines Monats (FA-13), z. B. Dezember oder 1. bis 15. April; fehlende Tage zählen nicht |
-| `winterkennzahlen(tage, parameter)` | Tabelle 3 (T2): K1, K2, K3 und `schneetage_dez`, `schneetage_apr` pro Station und Winter ab `start_winter` |
+| `teilfenster_liste(parameter)` | die drei Teilfenster aus FA-13 (Dezember, Weihnachten, Vergleichsfenster) mit Spaltenname, Anzeigename, Beginn und Ende |
+| `teilfenster_daten(winter, beginn_monat, beginn_tag, ende_monat, ende_tag, parameter)` | Beginn und Ende eines Teilfensters im Winter als Datum; Monate ab Dezember im Vorjahr, so geht 20.12. bis 6.1. über den Jahreswechsel |
+| `teilfenster_laenge(liste, parameter)` | Länge der Teilfenster in Tagen (31, 18, 15) |
+| `zaehle_teilfenster(tage, beginn_monat, beginn_tag, ende_monat, ende_tag, parameter)` | Schneetage in einem Teilfenster (FA-13), auch über den Jahreswechsel; fehlende Tage zählen nicht; Fehler bei ungültigem Datum oder Beginn nach Ende |
+| `winterkennzahlen(tage, parameter)` | Tabelle 3 (T2): K1, K2, K3 und `schneetage_dez`, `schneetage_weihnacht`, `schneetage_apr` pro Station und Winter ab `start_winter` |
 | `anteile_perioden(fenster, parameter)` | wählt aus K4 die ersten und die letzten zehn Winter (FA-11, T4); Spalte `periode` z. B. «1971–1980»; Eingabe für K5 und G4 |
-| `saisonrand_anteile(winterwerte, stationen, parameter)` | K6: Schneetage im Dezember und im Vergleichsfenster als Anteil der Fensterlänge, mit Höhenklasse; Fehler bei mehr Schneetagen als Tagen im Fenster |
+| `saisonrand_anteile(winterwerte, stationen, parameter)` | K6: Schneetage im Dezember, an Weihnachten und im Vergleichsfenster als Anteil der Fensterlänge, mit Höhenklasse; Fehler bei mehr Schneetagen als Tagen im Fenster |
 
 ### R/statistik.R
 
@@ -179,7 +182,7 @@ K6 und Höhenklassen.
 |---|---|
 | `trendtest(werte, parameter)` | Mann-Kendall-Test mit Bindungskorrektur und Sen-Steigung mit dem Paket `trend` (K7, FA-16); Ausgabe n, S, Var(S), Z, p-Wert, Steigung pro Winter und pro Jahrzehnt, signifikant, Hinweis. Reihe ohne Veränderung: «kein Trend berechenbar» (TC-12). Reihe mit `NA`, unter 3 Werten oder Text: Fehler |
 | `sen_achsenabschnitt(winter, werte, steigung)` | Achsenabschnitt der Sen-Geraden nach Conover: Median von (Wert − Steigung × Winter); für G1 |
-| `trends_pro_gruppe(tabelle, spalte, gruppen, parameter)` | `trendtest` für jede Gruppe (z. B. Station oder Station und Teilfenster), mit Achsenabschnitt; Reihe mit ungültigem oder fehlendem Winter: kein Test, Hinweis statt Abbruch (E5 offen) |
+| `trends_pro_gruppe(tabelle, spalte, gruppen, parameter)` | `trendtest` für jede Gruppe (z. B. Station oder Station und Teilfenster), mit Achsenabschnitt; ungültige Winter gehen mit dem gezählten Wert ein (E5); fehlender Winter oder NA: kein Test, Hinweis statt Abbruch |
 
 ### R/auswertung.R
 
@@ -276,12 +279,12 @@ Alle Werte in [R/parameter.R](../R/parameter.R). Im Code steht
 | `start_winter` | 1971 | erster Winter (Winter = Jahr des Januars) |
 | `min_schneetage` | 100 | schneesicherer Winter |
 | `regel_winter`, `regel_fenster` | 7, 10 | 100-Tage-Regel: 7 von 10 Wintern |
-| `regel_min_gueltig` | 8 | K4: Fenster nur werten, wenn so viele Winter gültig sind (vorläufig, E5) |
 | `min_vollstaendigkeit` | 0.90 | Mindestanteil Tage mit Messwert für einen gültigen Winter |
 | `signifikanzniveau` | 0.05 | für Trendtests |
 | `hoehenklassen_grenzen`, `hoehenklassen_namen` | 1500, 2000 | unter 1500 m, 1500 bis 2000 m, über 2000 m |
 | `rand_dez_monat`, `rand_dez_beginn_tag`, `rand_dez_ende_tag` | 12, 1, 31 | Saisonrand Dezember (K6) |
-| `rand_vergleich_name`, `rand_vergleich_monat`, `rand_vergleich_beginn_tag`, `rand_vergleich_ende_tag` | "April", 4, 1, 15 | Vergleichsfenster (K6, offen E11) |
+| `rand_vergleich_name`, `rand_vergleich_monat`, `rand_vergleich_beginn_tag`, `rand_vergleich_ende_tag` | "April", 4, 1, 15 | Vergleichsfenster (K6, Entscheid E11: April) |
+| `weihnacht_name`, `weihnacht_beginn_monat`, `weihnacht_beginn_tag`, `weihnacht_ende_monat`, `weihnacht_ende_tag` | "Weihnachten", 12, 20, 1, 6 | Weihnachtstage = Weihnachtsferien Ostschweiz und Graubünden, festes Fenster 20.12. bis 6.1. (E6) |
 | `ms_spalte_schneehoehe` | `hto000d0` | Spalte der Schneehöhe in den MeteoSchweiz-Dateien |
 | `ms_dateimuster`, `ms_teile` | | Dateinamen der Rohdaten MeteoSchweiz |
 | `ordner_quelle` | `MeteoSchweiz = "meteoschweiz"`, `SLF = "slf"` | Unterordner von `daten/roh/` pro Quelle |
@@ -304,6 +307,8 @@ Alle Werte in [R/parameter.R](../R/parameter.R). Im Code steht
 | Ganz fehlender Kalendertag | als `NA` ergänzt | `ergaenze_fehlende_tage` |
 | SLF: Sommer ohne Zeilen | als `NA` ergänzt (nie 0); betrifft das Saisonfenster nicht. Im Winter 1970/71 bis 2025/26 fehlen nur bei 7DI0 im Winter 2019/20 15 Saisontage | `ergaenze_fehlende_tage` |
 | SLF: keine oder mehrere Dateien pro Station, fremdes Kürzel, Datum nicht lesbar | Fehler | `lies_station_slf`, `lies_slf_datei` |
+| Ungültiger Winter (unter `min_vollstaendigkeit` Messwerte) | K4: schneesicher, wenn die gezählten Schneetage `min_schneetage` erreichen, sonst weggelassen; Trend: geht mit den gezählten Schneetagen ein (E5, Entscheid 08.12.2026) | `hundert_tage_regel`, `trends_pro_gruppe` |
+| Ganz fehlender Winter | K4: nie schneesicher; Trend: kein Trend, Hinweis | `hundert_tage_regel`, `trends_pro_gruppe` |
 | Negativ, zu hoch, grosser Sprung, doppelter Tag | gemeldet in `auffaelligkeiten.csv`, nicht korrigiert | `pruefe_tageswerte` |
 
 Bekannte Besonderheiten der Daten stehen im Feld `bemerkung` der
@@ -320,7 +325,7 @@ neu erzeugen):
 | `ausgabe/tabellen/auffaelligkeiten.csv` | Meldungen der Plausibilitätsprüfung |
 | `ausgabe/tabellen/datenuebersicht.csv` | Tage mit und ohne Messwert pro Station und Jahr |
 | `ausgabe/grafiken/schneehoehe_<id>.png` | Kontrollgrafik der ganzen Reihe pro Station |
-| `daten/aufbereitet/winterkennzahlen.csv` | T2: Winterkennzahlen pro Station und Winter |
+| `daten/aufbereitet/winterkennzahlen.csv` | T2: Winterkennzahlen pro Station und Winter, mit `schneetage_dez`, `schneetage_weihnacht`, `schneetage_apr` |
 | `ausgabe/tabellen/regel_fenster.csv` | K4: gleitendes Zehnjahresfenster |
 | `ausgabe/tabellen/hundert_tage_regel.csv` | T4: erste und letzte zehn Winter pro Station |
 | `ausgabe/tabellen/schneesicherheitsgrenze.csv` | K5 pro Periode |
@@ -343,7 +348,7 @@ Statische Webseite mit [Quarto](https://quarto.org/). R rechnet beim
 | `webseite/_laden.R` | gemeinsamer Start aller Seiten: Funktionen aus `R/` laden, Daten einlesen, `berechne_resultate()` und `zeichne_uebersichten()` aufrufen |
 | `webseite/index.qmd` | Startseite: Zweck, Stationsliste, Stand |
 | `webseite/stationen.qmd` | pro Station Registerkarten: Schneehöhe, Datenlücken, Auffälligkeiten (ggplot2 als SVG) |
-| `webseite/kennzahlen.qmd` | Kennzahlen: G1 pro Station in Registerkarten, G2; 100-Tage-Regel mit G3, G4, Tabelle K5 und T4; Trends mit G6, T3, G5 und Trends der Saisonränder. Werte aus `parameter` im Text, Hinweis zu E5 und E11 |
+| `webseite/kennzahlen.qmd` | Kennzahlen: G1 pro Station in Registerkarten, G2; 100-Tage-Regel mit G3, G4, Tabelle K5 und T4; Trends mit G6, T3, G5 und Trends der Saisonränder. Werte aus `parameter` im Text, Hinweis zur Regel für ungültige Winter (E5) |
 | `webseite/interaktiv.qmd` | interaktive Grafik: Station, Zeitraum, Tooltip (Observable JS) |
 | `webseite/_site/` | gebaute Seite, nicht im Repo |
 
@@ -386,9 +391,9 @@ erzeugt kleine künstliche Testdaten.
 |---|---|---|
 | `test-einlesen.R` | TC-14 (fehlende Spalte, Datei, Quelle), `NA` statt 0, Überschneidung, doppelte Tage, Ergänzen fehlender Tage, Messbeginn, Text statt Zahl; SLF: Tagesformat, Sommer als `NA`, TC-14 (Spalte, Datei, fremde Station, Datum) | 14 von 14 bestehen |
 | `test-pruefen.R` | Meldungen der Plausibilitätsprüfung, Datenübersicht | 6 von 6 bestehen |
-| `test-kennzahlen.R` | TC-01 bis TC-10 für K1 bis K4; K4 mit ungültigen und fehlenden Wintern (E5 vorläufig); Fehleingaben K1 bis K4; Höhenklassen (FA-14); TC-13 und Randfälle für K5 | alle 20 Tests bestehen (62 Prüfungen) |
+| `test-kennzahlen.R` | TC-01 bis TC-10 für K1 bis K4; K4 mit ungültigen und fehlenden Wintern (E5); Fehleingaben K1 bis K4; Höhenklassen (FA-14); TC-13 und Randfälle für K5 | alle 21 Tests bestehen (64 Prüfungen) |
 | `test-statistik.R` | TC-11, TC-12 (Trendtest), Fehlerfälle | alle bestehen (mit Paket `trend`, 30.11.2026); ohne `trend` werden TC-11 und TC-12 übersprungen |
-| `test-auswertung.R` | Teilfenster, Winterkennzahlen, Vergleichsperioden, Trends pro Gruppe (Lücke ergibt Hinweis), `berechne_resultate` und alle Grafiken mit Testdaten, Anzeigetabellen | 6 von 6 bestehen (38 Prüfungen) |
+| `test-auswertung.R` | Teilfenster (Dezember, Weihnachten über den Jahreswechsel, April), Winterkennzahlen, Vergleichsperioden, Trends pro Gruppe (ungültiger Winter zählt, fehlender gibt Hinweis), `berechne_resultate` und alle Grafiken mit Testdaten, Anzeigetabellen | 6 von 6 bestehen (45 Prüfungen) |
 | `test-grafiken.R` | Export PNG/PDF, Stationsangaben, Sen-Achsenabschnitt, K6-Anteile, G1 bis G6 mit erfundenen Daten: Grafik lässt sich zeichnen, Fehler bei fehlender Spalte, Warnung bei Station ohne Höhe | 13 von 13 bestehen |
 
 Ausführen: `Rscript -e "testthat::test_dir('tests')"`
@@ -448,8 +453,32 @@ Wunsch des Teams):* Claude Code programmiert die vier Funktionen nach den
 Kommentarköpfen und Testfällen TC-01 bis TC-10 des Teams. Rechenregeln
 bleiben Sache des Teams; die offene Behandlung ungültiger Winter (E5) ist
 mit dem Vorschlag aus Kap. 4 der Anforderungsanalyse vorläufig umgesetzt
-(`regel_min_gueltig = 8`). *Folgen:* Im KI-Verzeichnis der Arbeit
-ausweisen; das Team muss den Code im Coachgespräch erklären können.
+(`regel_min_gueltig = 8`); am 08.12.2026 durch die Regel des Teams ersetzt
+(AE-09). *Folgen:* Im KI-Verzeichnis der Arbeit ausweisen; das Team muss den
+Code im Coachgespräch erklären können.
+
+**AE-09 Entscheide des Teams vom 08.12.2026.** *Kontext:* Die offenen
+Entscheide E3 bis E11 der Anforderungsanalyse. *Entscheid:*
+- Schneehöhen nur noch vom SLF; die MeteoSchweiz-Stationen Elm (ELM) und
+  Arosa (ARO) sind aus `stationen.csv` entfernt (FA-08 und AE-06 damit
+  erledigt). Die Einlesefunktionen für MeteoSchweiz bleiben im Code.
+- E3/E4: Hauptvariante Saisonende 15. April, Startwinter 1970/71; die
+  übrigen Varianten für die Sensitivität (T5).
+- E5: Ein ungültiger Winter mit mindestens 100 gezählten Schneetagen zählt
+  als schneesicher, sonst wird er weggelassen; eine Station ist schneesicher
+  mit mindestens 7 schneesicheren Wintern im Fenster. Im Trend gehen
+  ungültige Winter mit den gezählten Schneetagen ein.
+- E6: Weihnachtstage = Weihnachtsferien Ostschweiz und Graubünden, festes
+  Fenster 20.12. bis 6.1.
+- E7: Fixkosten aus den Geschäftsberichten.
+- E8: Temperatur als zusätzliche Eingabe (MeteoSchweiz, da die SLF-Dateien
+  keine Temperatur enthalten); umgesetzt in einem eigenen Arbeitspaket.
+- E11: Vergleichsfenster April.
+- Lizenz des Codes: MIT (`LICENSE`).
+
+*Folgen:* Die tiefste Station ist nun 1310 m (Braunwald, Flumserberg);
+K5 1971–1980 liegt mit der Gerade bei 1243 m unter allen Stationen
+(Hinweis in der Tabelle). Bernina Diavolezza hat jetzt einen Trend.
 
 ## 12 Betrieb und Wartung
 
@@ -471,15 +500,8 @@ Datei und, falls betroffen, im [README](../README.md) nachgeführt.
 | Punkt | Bezug |
 |---|---|
 | SLF-Daten: Lizenz, verlangte Quellenangabe, Bezugsadresse und Stationsmetadaten (Koordinaten) nachtragen; Einlesefunktion erledigt | E2, FA-02 |
-| ARO und 5AR0: zusammenführen oder eine Reihe wählen (Überlappung geprüft, siehe AE-06) | FA-08 |
-| Behandlung ungültiger Winter im Zehnjahresfenster: vorläufig Vorschlag aus Kap. 4 umgesetzt (mind. 8 gültige, Anteil der gültigen); entscheiden und bestätigen | E5 |
-| Definition Weihnachtstage | E6 |
-| Februar oder April als Vergleichsfenster zum Dezember | E11 |
-| Quellenangabe SLF für Arosa ab 16.12.2015 | QUELLEN.md |
-| Lizenz für den eigenen Code | – |
-| K5 1971–1980: «Spanne nicht eindeutig» (Sedrun 1413 m nicht schneesicher, Flumserberg 1310 m schneesicher); Darstellung im Bericht klären | FA-12 |
-| Spalte `schneetage_apr` heisst auch so, wenn E11 auf Februar entschieden wird; dann umbenennen | E11, K6 |
+| K5 1971–1980: «Spanne nicht eindeutig» (Sedrun 1413 m nicht schneesicher, Flumserberg 1310 m schneesicher), Gerade bei 1243 m unter allen Stationen; Darstellung im Bericht klären | FA-12 |
 | Skigebiet für 3FB0, 5SE0, 7DI0 festlegen und Höhen nachtragen; `bergbahn` und `distanz_km` in `stationen.csv` füllen (Schlüssel zu `wirtschaft.csv`, Messpunkt für die Distanz festlegen) | T1, FA-23 |
-| Umgang mit ungültigen Wintern in der Trendreihe: `trendtest` verlangt eine lückenlose Reihe; das Paket `trend` rechnet die Sen-Steigung mit gleichen Abständen. Weglassen verzerrt die Abstände, darum vorerst kein Trend mit Hinweis (`trends_pro_gruppe`); betrifft 7DI0 (ein ungültiger Winter) | K7, FA-16, E5 |
-| Saisonränder April: Sen-Steigung bei allen Stationen genau 0, obwohl der Mann-Kendall-Test signifikant ist. Ursache: viele gleiche Werte (Anteil oft 0 oder 1), der Median der Steigungen ist dann 0. Kein Rechenfehler; Darstellung in G5 und im Bericht klären | K6, K7 |
-| Zuordnung genau 2000 m: zu «1500 bis 2000 m» (Wortlaut FA-14 «1500 bis 2000 m», «über 2000 m»); bestätigen | FA-14 |
+| Temperatur (E8): Tagesmittel `tre200d0` der MeteoSchweiz-Stationen Elm (für Braunwald und Flumserberg), Arosa, Disentis (Sedrun), Segl-Maria (Bernina Diavolezza) einlesen, Wintermittel, Trend und Grafik | E8, H2 |
+| Sensitivität T5: Saisonende 30. April, Startwinter 1972 und 1976 | E3, E4, T5 |
+| Saisonränder April und Weihnachten: Sen-Steigung bei fast allen Stationen genau 0, obwohl der Mann-Kendall-Test signifikant ist. Ursache: viele gleiche Werte (Anteil oft 0 oder 1), der Median der Steigungen ist dann 0. Kein Rechenfehler; Darstellung in G5 und im Bericht klären | K6, K7 |

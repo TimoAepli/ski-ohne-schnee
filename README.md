@@ -54,14 +54,15 @@ mindestens 7 von 10 aufeinanderfolgenden Wintern schneesicher sind.
 | Arbeitspaket | Inhalt | Stand |
 |---|---|---|
 | AP1–AP3 | Stationen, Projektgerüst, Einlesen und Prüfen der MeteoSchweiz- und SLF-Daten | erledigt (SLF: Lizenz offen) |
-| AP4 | Kennzahlen K1 bis K4, Höhenklassen | K1 bis K4 und Höhenklassen (FA-14) erledigt, TC-01 bis TC-10 bestehen; Behandlung ungültiger Winter im Fenster vorläufig (E5) |
+| AP4 | Kennzahlen K1 bis K4, Höhenklassen | K1 bis K4 und Höhenklassen (FA-14) erledigt, TC-01 bis TC-10 bestehen; ungültige Winter nach Entscheid E5 des Teams; Weihnachtsfenster 20.12. bis 6.1. (E6) |
 | AP5 | Trendtest (FA-16), Grafiken G1 bis G6 | Trendtest mit TC-11, TC-12 erledigt; Schneesicherheitsgrenze K5 mit TC-13 erledigt; Grundgerüst G1 bis G6 mit Export erledigt, in `run_all.R`, Shiny-App und Webseite eingebunden |
-| AP6–AP8 | Sensitivität, Wirtschaftsdaten, Grafiken G7 bis G10 | offen |
+| AP6–AP8 | Sensitivität, Temperatur (E8), Wirtschaftsdaten, Grafiken G7 bis G10 | offen |
 | Webseite | Statische Quarto-Seite mit Stationen, Kennzahlen (G1 bis G6, K5, Trends) und interaktiver Grafik | online |
 
-Ausgewertete Stationen: MeteoSchweiz Elm (958 m) und Arosa (1878 m),
-Schneehöhe ab 1949; SLF Braunwald (1310 m), Flumserberg (1310 m), Arosa (1845 m), Sedrun
-(1413 m) und Bernina Diavolezza (2090 m), Schneehöhe ab 1945 bis 1967.
+Ausgewertete Stationen (nur SLF, Entscheid vom 08.12.2026): Braunwald
+(1310 m), Flumserberg (1310 m), Arosa (1845 m), Sedrun (1413 m) und Bernina
+Diavolezza (2090 m), Schneehöhe ab 1945 bis 1967. Hauptvariante: Winter ab
+1970/71, Saisonfenster 1. Dezember bis 15. April.
 
 ## Schnellstart
 
@@ -125,14 +126,15 @@ ski-ohne-schnee/
 
 ## Daten und Quellen
 
-- **Schneehöhen:** MeteoSchweiz, Messnetz der manuellen
-  Niederschlagsstationen (ogd-nime), Tageswerte. Lizenz
-  [CC BY 4.0](https://opendatadocs.meteoswiss.ch/general/terms-of-use),
-  verlangte Angabe: «Quelle: MeteoSchweiz».
-  Dateien, Adressen und Bezugsdaten: [daten/roh/QUELLEN.md](daten/roh/QUELLEN.md).
 - **Schneehöhen SLF:** WSL-Institut für Schnee- und Lawinenforschung SLF,
   Tageswerte von fünf Messfeldern (eine CSV-Datei pro Station, Spalte `HS`).
   Lizenz und verlangte Quellenangabe noch offen; vorläufig «Quelle: SLF».
+  Dateien und Bezugsdaten: [daten/roh/QUELLEN.md](daten/roh/QUELLEN.md).
+- **MeteoSchweiz:** Die Schneehöhen der MeteoSchweiz (ogd-nime) liegen noch
+  in `daten/roh/meteoschweiz/`, werden aber nicht mehr ausgewertet.
+  Geplant: Lufttemperatur aus dem Messnetz SwissMetNet (Lizenz
+  [CC BY 4.0](https://opendatadocs.meteoswiss.ch/general/terms-of-use),
+  «Quelle: MeteoSchweiz»).
 - **Stationsliste:** von uns gepflegt, mit Begründung der Wahl pro Station.
 - Geplant: Kennzahlen aus Geschäftsberichten der Bergbahnen.
 
@@ -163,6 +165,6 @@ Timo Aepli, Matteo Bucher, Silvan Walser – BM 1, GBS St. Gallen.
 
 ## Lizenz
 
-Daten der MeteoSchweiz: CC BY 4.0, «Quelle: MeteoSchweiz».
+Eigener Code: [MIT-Lizenz](LICENSE).
 Daten des SLF: Lizenz noch zu klären.
-Für den eigenen Code ist noch keine Lizenz festgelegt.
+Daten der MeteoSchweiz: CC BY 4.0, «Quelle: MeteoSchweiz».

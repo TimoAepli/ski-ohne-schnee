@@ -68,6 +68,8 @@ Hinweis: Kapitel 4.5 des KI-Leitfadens (Programmdateien bis zur Diplomübergabe 
 
 Das Programm arbeitet mit drei Eingaben: täglichen Schneehöhen, einer von uns gepflegten Stationsliste und einer von Hand erfassten Tabelle mit Geschäftszahlen.
 
+Entscheid vom 08.12.2026: Die Schneehöhen kommen nur noch vom SLF. MeteoSchweiz liefert nur noch die Lufttemperatur für H2 (E8), weil die SLF-Dateien keine Temperatur enthalten.
+
 | Quelle | Inhalt | Format und Zugang | Stand der Abklärung |
 |----|----|----|----|
 | [MeteoSchweiz, manuelle Niederschlagsstationen (ogd-nime)](https://opendatadocs.meteoswiss.ch/a-data-groundbased/a5-manual-precipitation-stations) | Tageswerte; rund 240 Standorte, davon etwa 190 mit Regen und Schnee und etwa 50 nur mit Schnee | CSV, eine Datei pro Station mit allen Parametern; Dateien «historical» und «recent»; Metadaten zu Parametern, Stationen und Dateninventar | Dokumentation geprüft. Kennung des Parameters Schneehöhe und Messbeginn pro Station noch aus den Metadaten-Dateien auslesen |
@@ -142,11 +144,11 @@ Jede Kennzahl ist hier so definiert, dass wir sie von Hand nachrechnen können; 
 
 $$S_{s,w} = \sum_{d \in \text{Winter } w} \mathbf{1}\left[ HS_{s,d} \ge 30\,\text{cm} \right]$$
 
-**K2 Vollständigkeit.** Anteil der Tage mit Messwert an den erwarteten Tagen. Winter unter der Mindestvollständigkeit gelten als ungültig und fliessen nicht in Trends ein. Für gültige Winter mit einzelnen Lücken weist das Programm zwei Werte aus: eine Untergrenze (fehlende Tage zählen nicht als Schneetag) und eine Obergrenze (fehlende Tage zählen als Schneetag). Liegen beide auf derselben Seite von 100, ist das Urteil eindeutig.
+**K2 Vollständigkeit.** Anteil der Tage mit Messwert an den erwarteten Tagen. Winter unter der Mindestvollständigkeit gelten als ungültig; im Trend zählen sie mit den gezählten Schneetagen (Untergrenze), Entscheid E5 vom 08.12.2026. Für gültige Winter mit einzelnen Lücken weist das Programm zwei Werte aus: eine Untergrenze (fehlende Tage zählen nicht als Schneetag) und eine Obergrenze (fehlende Tage zählen als Schneetag). Liegen beide auf derselben Seite von 100, ist das Urteil eindeutig.
 
 **K3 Schneesicherer Winter.** Ein Winter ist schneesicher, wenn S mindestens 100 beträgt.
 
-**K4 100-Tage-Regel im gleitenden Fenster.** Für jedes Fenster aus zehn aufeinanderfolgenden Wintern zählt das Programm die schneesicheren Winter. Die Station gilt im Fenster als schneesicher, wenn es mindestens 7 sind. Offen ist die Behandlung ungültiger Winter im Fenster; Vorschlag: Fenster nur werten, wenn mindestens 8 Winter gültig sind, und dann den Anteil von 70 % verlangen.
+**K4 100-Tage-Regel im gleitenden Fenster.** Für jedes Fenster aus zehn aufeinanderfolgenden Wintern zählt das Programm die schneesicheren Winter. Die Station gilt im Fenster als schneesicher, wenn es mindestens 7 sind. Ungültige Winter im Fenster (Entscheid E5 vom 08.12.2026): Ein ungültiger Winter, der trotz fehlender Tage mindestens 100 Schneetage hat, zählt als schneesicher. Sonst wird er weggelassen, und die übrigen Winter müssen die 7 schneesicheren Winter erreichen. Ein ganz fehlender Winter zählt nie als schneesicher.
 
 $$A_{s,w} = \frac{1}{10} \sum_{k=w-9}^{w} \mathbf{1}\left[ S_{s,k} \ge 100 \right], \qquad \text{schneesicher, wenn } A_{s,w} \ge 0{,}7$$
 
@@ -154,7 +156,7 @@ $$A_{s,w} = \frac{1}{10} \sum_{k=w-9}^{w} \mathbf{1}\left[ S_{s,k} \ge 100 \righ
 
 $$h^{*} = \frac{0{,}7 - a}{b}$$
 
-**K6 Saisonränder (Teilfrage 3).** Dezember = 1. bis 31. Dezember (31 Tage), April = 1. bis 15. April (15 Tage). Weil die Fenster ungleich lang sind, vergleicht das Programm Anteile statt Tage, also Schneetage geteilt durch Fensterlänge, und den Trend in Prozentpunkten pro Jahrzehnt. Das Fenster «Weihnachtstage» ist noch zu definieren (Vorschlag: 24. Dezember bis 2. Januar; mit den Coaches abstimmen).
+**K6 Saisonränder (Teilfrage 3).** Dezember = 1. bis 31. Dezember (31 Tage), April = 1. bis 15. April (15 Tage). Weil die Fenster ungleich lang sind, vergleicht das Programm Anteile statt Tage, also Schneetage geteilt durch Fensterlänge, und den Trend in Prozentpunkten pro Jahrzehnt. Weihnachtstage = Weihnachtsferien in der Ostschweiz und in Graubünden, als festes Fenster 20. Dezember bis 6. Januar (18 Tage), Entscheid E6 vom 08.12.2026.
 
 Hinweis zu Boden- und Deckeneffekt: Tiefe Stationen haben in der ersten Aprilhälfte oft 0 Schneetage (Bodeneffekt), hohe im Dezember oft das Maximum (Deckeneffekt). Das Programm weist pro Station und Teilfenster den Anteil der Winter bei 0 und beim Maximum aus; der Vergleich ist vor allem in mittleren Lagen aussagekräftig.
 
@@ -384,15 +386,15 @@ Zwei Entscheide blockieren das Programmieren: die definitive Stationsliste und d
 |----|----|----|----|
 | E1 | Definitive Skigebiete und Stationen | Dateninventar der MeteoSchweiz auswerten: Messbeginn und Lücken pro Kandidat | KW 46 |
 | E2 | SLF-Daten: Format, Zugang, Lizenz | Einlesefunktion erst nach Klärung schreiben | KW 46 |
-| E3 | Saisonende 15. April oder 30. April | Sensitivitätstabelle T5 | KW 50 |
-| E4 | Startwinter 1970/71, 1971/72 oder 1975/76 | Sensitivitätstabelle T5 | KW 50 |
-| E5 | Mindestvollständigkeit pro Winter und Regel für ungültige Winter im Fenster | Lauf mit 80 %, 90 %, 95 % | KW 50 |
-| E6 | Definition Weihnachtstage | Parameter | KW 48 |
-| E7 | Definition Fixkosten für H3 | Felder in wirtschaft.csv | KW 48 |
-| E8 | Temperatur als zusätzliche Eingabe für H2 oder Literaturbeleg | Zusätzliche Einlesefunktion, falls ja | KW 48 |
+| E3 | Saisonende 15. April oder 30. April | Sensitivitätstabelle T5 | KW 50; **entschieden 08.12.2026:** 15. April |
+| E4 | Startwinter 1970/71, 1971/72 oder 1975/76 | Sensitivitätstabelle T5 | KW 50; **entschieden 08.12.2026:** 1970/71 |
+| E5 | Mindestvollständigkeit pro Winter und Regel für ungültige Winter im Fenster | Lauf mit 80 %, 90 %, 95 % | KW 50; **entschieden 08.12.2026:** ungültiger Winter mit mindestens 100 Schneetagen zählt als schneesicher, sonst weggelassen; im Trend mit den gezählten Schneetagen |
+| E6 | Definition Weihnachtstage | Parameter | KW 48; **entschieden 08.12.2026:** Weihnachtsferien Ostschweiz und Graubünden, 20.12. bis 6.1. |
+| E7 | Definition Fixkosten für H3 | Felder in wirtschaft.csv | KW 48; **entschieden 08.12.2026:** Fixkosten aus den Geschäftsberichten |
+| E8 | Temperatur als zusätzliche Eingabe für H2 oder Literaturbeleg | Zusätzliche Einlesefunktion, falls ja | KW 48; **entschieden 08.12.2026:** Temperatur als zusätzliche Eingabe (MeteoSchweiz) |
 | E9 | Braunwald als Fallbeispiel | Station und Bergbahn in die Listen aufnehmen, kein Mehraufwand im Code | KW 50 |
 | E10 | Code im Anhang abdrucken oder als Ablage verlinken | Mit den Coaches klären | KW 50 |
-| E11 | Februar oder April als Vergleichsfenster zu Dezember in Teilfrage 3 (Projektskizze: «Hochwinter im Februar», dieses Dokument: April); mit den Coaches klären | Vergleichsfenster als Parameter | KW 48 |
+| E11 | Februar oder April als Vergleichsfenster zu Dezember in Teilfrage 3 (Projektskizze: «Hochwinter im Februar», dieses Dokument: April); mit den Coaches klären | Vergleichsfenster als Parameter | KW 48; **entschieden 08.12.2026:** April |
 
 | Risiko | Folge | Gegenmassnahme |
 |----|----|----|
