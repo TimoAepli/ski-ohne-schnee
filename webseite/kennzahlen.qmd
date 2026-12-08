@@ -155,3 +155,36 @@ tabelle_trends(resultate$trends_rand, stationen) |>
   knitr::kable(digits = 3, format.args = komma)
 ```
 :::
+
+## Sensitivität (T5)
+
+Wie stabil sind die Resultate, wenn wir eine Annahme ändern? Die ganze
+Auswertung läuft zusätzlich mit den Startwintern
+`r paste(parameter$sens_start_winter, collapse = " und ")` und mit einer
+Mindestvollständigkeit von
+`r paste(round(parameter$sens_vollstaendigkeit * 100), "%", collapse = " und ")`
+statt `r round(parameter$min_vollstaendigkeit * 100)` %. Das Saisonende
+bleibt bei `r parameter$saison_ende_tag`.`r parameter$saison_ende_monat`.
+Bleiben Trend und Regel in allen Varianten gleich, hängt das Resultat nicht
+von diesen Annahmen ab.
+
+```{r}
+#| label: sensitivitaet
+sens <- sensitivitaet(tage, stationen, parameter)
+tabelle_sensitivitaet(sens, stationen) |>
+  knitr::kable(digits = 1, format.args = komma)
+```
+
+::: {.callout-note collapse="true"}
+## Tabelle: Schneesicherheitsgrenze (K5) pro Variante
+
+```{r}
+#| label: sensitivitaet-grenze
+sens$grenze |>
+  select(Variante = variante, Periode = periode,
+         `Höchste nicht schneesichere (m)` = spanne_unten_m,
+         `Tiefste schneesichere (m)` = spanne_oben_m,
+         `Grenzhöhe Gerade (m)` = grenze_m, Hinweis = hinweis) |>
+  knitr::kable(digits = 0, format.args = komma)
+```
+:::
