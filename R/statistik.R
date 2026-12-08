@@ -75,10 +75,11 @@ sen_achsenabschnitt <- function(winter, werte, steigung) {
 
 # Zweck:   Trendtest (K7) für mehrere Reihen auf einmal, z. B. pro Station
 #          oder pro Station und Teilfenster, mit Achsenabschnitt für die
-#          Trendgerade. Eine Reihe mit ungültigem oder fehlendem Winter wird
-#          vorerst nicht getestet (offener Punkt E5), sondern bekommt einen
-#          Hinweis; so bricht der Lauf nicht ab.
-# Eingabe: tabelle  Tabelle mit winter, gueltig, der Wertespalte und den
+#          Trendgerade. Ungültige Winter gehen mit ihrem gezählten Wert ein
+#          (Entscheid E5 des Teams: Untergrenze der Schneetage). Fehlt ein
+#          Winter ganz oder ist der Wert NA, wird die Reihe nicht getestet,
+#          sondern bekommt einen Hinweis; so bricht der Lauf nicht ab.
+# Eingabe: tabelle  Tabelle mit winter, der Wertespalte und den
 #                   Gruppenspalten
 #          spalte   Name der Wertespalte, z. B. "schneetage" oder "anteil"
 #          gruppen  Namen der Gruppenspalten, z. B. "station_id"
@@ -87,20 +88,20 @@ sen_achsenabschnitt <- function(winter, werte, steigung) {
 #          p_wert, sen_steigung, sen_steigung_jahrzehnt, signifikant,
 #          achsenabschnitt, hinweis
 trends_pro_gruppe <- function(tabelle, spalte, gruppen, parameter) {
-  pruefe_spalten(tabelle, c("winter", "gueltig", spalte, gruppen),
+  pruefe_spalten(tabelle, c("winter", spalte, gruppen),
                  "Trendtabelle")
   eine_reihe <- function(daten, schluessel) {
     daten <- arrange(daten, winter)
     werte <- daten[[spalte]]
-    luecke <- !all(daten$gueltig %in% TRUE) || anyNA(werte) ||
-      any(diff(daten$winter) != 1)
+    # Lücke: Wert fehlt oder ein Winter fehlt in der Reihe ganz
+    luecke <- anyNA(werte) || any(diff(daten$winter) != 1)
     leer <- tibble(von = min(daten$winter), bis = max(daten$winter),
                    n = nrow(daten), s = NA_real_, z = NA_real_,
                    p_wert = NA_real_, sen_steigung = NA_real_,
                    sen_steigung_jahrzehnt = NA_real_, signifikant = NA,
                    achsenabschnitt = NA_real_, hinweis = NA_character_)
     if (luecke) {
-      leer$hinweis <- "ungültige oder fehlende Winter: kein Trend (E5 offen)"
+      leer$hinweis <- "fehlende Winter: kein Trend"
       return(leer)
     }
     if (length(werte) < 3) {

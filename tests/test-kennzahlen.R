@@ -90,28 +90,39 @@ test_that("TC-10: 6 Winter mit 100 und 4 mit 99 Schneetagen: nicht schneesicher"
   expect_false(fenster$schneesicher)
 })
 
-test_that("K4 (E5 vorläufig): 8 gültige Winter, Anteil der gültigen", {
-  werte <- zehn_winter(c(rep(100, 6), rep(99, 2), 0, 0))
-  werte$gueltig[9:10] <- FALSE
+test_that("K4 (E5): ungültiger Winter mit genug Schneetagen zählt", {
+  # 6 gültige Winter mit 100, 1 ungültiger mit 100 gezählten, 3 mit 99
+  werte <- zehn_winter(c(rep(100, 7), rep(99, 3)))
+  werte$gueltig[7] <- FALSE
   fenster <- hundert_tage_regel(werte, parameter)
-  expect_equal(fenster$winter_gueltig, 8)
-  expect_equal(fenster$anteil_schneesicher, 6 / 8)
+  expect_equal(fenster$winter_gueltig, 9)
+  expect_equal(fenster$winter_schneesicher, 7)
   expect_true(fenster$schneesicher)
 })
 
-test_that("K4 (E5 vorläufig): unter 8 gültigen oder fehlenden Wintern nicht gewertet", {
-  werte <- zehn_winter(rep(120, 10))
-  werte$gueltig[1:3] <- FALSE
+test_that("K4 (E5): ungültiger Winter unter 100 wird weggelassen", {
+  # 7 der übrigen 9 Winter schneesicher: schneesicher
+  werte <- zehn_winter(c(rep(100, 7), 50, 99, 99))
+  werte$gueltig[8] <- FALSE
+  expect_true(hundert_tage_regel(werte, parameter)$schneesicher)
+  # nur 6 der übrigen 9: nicht schneesicher
+  werte <- zehn_winter(c(rep(100, 6), 50, 99, 99, 99))
+  werte$gueltig[7] <- FALSE
   fenster <- hundert_tage_regel(werte, parameter)
-  expect_true(is.na(fenster$anteil_schneesicher))
-  expect_true(is.na(fenster$schneesicher))
+  expect_equal(fenster$anteil_schneesicher, 0.6)
+  expect_false(fenster$schneesicher)
+})
 
-  # Winter 1973 bis 1975 fehlen ganz: zählen als ungültig
+test_that("K4 (E5): ganz fehlende Winter zählen nicht als schneesicher", {
+  # Winter 1973 bis 1975 fehlen, die übrigen 7 haben 120: schneesicher
   luecke <- zehn_winter(rep(120, 10))[-(3:5), ]
   fenster <- hundert_tage_regel(luecke, parameter)
   expect_equal(fenster$winter, 1980)
   expect_equal(fenster$winter_gueltig, 7)
-  expect_true(is.na(fenster$schneesicher))
+  expect_true(fenster$schneesicher)
+  # vier fehlende Winter: höchstens 6, nicht schneesicher
+  fenster <- hundert_tage_regel(zehn_winter(rep(120, 10))[-(3:6), ], parameter)
+  expect_false(fenster$schneesicher)
 })
 
 test_that("K1 bis K4: falsche Eingabe führt zu Fehlermeldung", {

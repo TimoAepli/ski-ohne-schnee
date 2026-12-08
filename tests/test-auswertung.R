@@ -16,14 +16,24 @@ test_stationen <- function() {
          hoehe_station_m = c(1000, 2000), quelle = "MeteoSchweiz")
 }
 
-test_that("Teilfenster Dezember 31 und April 1. bis 15. ergibt 15 Tage", {
+test_that("Teilfenster: Dezember 31, Weihnachten 18, April 15 Tage", {
   tage <- mache_winter(1971, 50)
-  dez <- zaehle_teilfenster(tage, 12, 1, 31, parameter)
-  apr <- zaehle_teilfenster(tage, 4, 1, 15, parameter)
+  dez <- zaehle_teilfenster(tage, 12, 1, 12, 31, parameter)
+  weih <- zaehle_teilfenster(tage, 12, 20, 1, 6, parameter)
+  apr <- zaehle_teilfenster(tage, 4, 1, 4, 15, parameter)
   expect_equal(dez$winter, 1971)
   expect_equal(dez$schneetage, 31)
+  expect_equal(weih$winter, 1971)
+  expect_equal(weih$schneetage, 18)
   expect_equal(apr$schneetage, 15)
-  expect_error(zaehle_teilfenster(tage, 4, 15, 1, parameter), "Beginntag")
+  # 19.12. und 7.1. liegen ausserhalb des Weihnachtsfensters
+  tage$hs_cm[!tage$datum %in% as.Date(c("1970-12-19", "1970-12-20",
+                                        "1971-01-06", "1971-01-07"))] <- 0
+  expect_equal(zaehle_teilfenster(tage, 12, 20, 1, 6, parameter)$schneetage, 2)
+  expect_equal(teilfenster_laenge(teilfenster_liste(parameter), parameter),
+               c(31, 18, 15))
+  expect_error(zaehle_teilfenster(tage, 4, 15, 4, 1, parameter), "Beginn nach")
+  expect_error(zaehle_teilfenster(tage, 4, 1, 4, 31, parameter), "ungültiges")
 })
 
 test_that("Winterkennzahlen: eine Zeile pro Station und Winter ab Startwinter", {
@@ -34,6 +44,7 @@ test_that("Winterkennzahlen: eine Zeile pro Station und Winter ab Startwinter", 
   expect_equal(hoch$schneetage, 137)
   expect_true(hoch$schneesicher)
   expect_equal(hoch$schneetage_dez, 31)
+  expect_equal(hoch$schneetage_weihnacht, 18)
   expect_equal(hoch$schneetage_apr, 15)
   expect_false(any(filter(winter, station_id == "TIEF")$schneesicher))
 
@@ -52,11 +63,15 @@ test_that("Perioden: erste und letzte zehn Winter", {
                c(1, 1))
 })
 
-test_that("Trends pro Gruppe: Lücke ergibt Hinweis statt Abbruch", {
-  reihe <- tibble(station_id = rep(c("A", "B"), each = 10),
-                  winter = rep(1971:1980, 2),
-                  wert = c(1:10, 1:10), gueltig = TRUE)
-  reihe$gueltig[15] <- FALSE
+test_that("Trends pro Gruppe: ungültiger Winter zählt, fehlender gibt Hinweis", {
+  reihe <- tibble(station_id = rep(c("A", "B", "C"), each = 10),
+                  winter = rep(1971:1980, 3),
+                  wert = rep(1:10, 3), gueltig = TRUE)
+  # A: ein ungültiger Winter geht mit seinem Wert ein (E5)
+  reihe$gueltig[5] <- FALSE
+  # B: Wert fehlt; C: Winter 1975 fehlt ganz
+  reihe$wert[15] <- NA
+  reihe <- reihe[-25, ]
   trends <- trends_pro_gruppe(reihe, "wert", "station_id", parameter)
   a <- filter(trends, station_id == "A")
   expect_equal(a$s, 45)
@@ -65,6 +80,7 @@ test_that("Trends pro Gruppe: Lücke ergibt Hinweis statt Abbruch", {
   b <- filter(trends, station_id == "B")
   expect_true(is.na(b$sen_steigung))
   expect_match(b$hinweis, "kein Trend")
+  expect_true(is.na(filter(trends, station_id == "C")$sen_steigung))
 })
 
 test_that("berechne_resultate und alle Grafiken laufen mit Testdaten", {

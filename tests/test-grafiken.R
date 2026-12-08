@@ -63,7 +63,8 @@ test_that("ohne_hoehe_weglassen warnt und lässt Station ohne Höhe weg", {
 beispiel_winter <- function(stationen = c("TIEF", "HOCH")) {
   tidyr::expand_grid(station_id = stationen, winter = 1971:1980) |>
     mutate(schneetage = 120 - 2 * (winter - 1971),
-           schneetage_dez = 20, schneetage_apr = 5,
+           schneetage_dez = 20, schneetage_weihnacht = 9,
+           schneetage_apr = 5,
            gueltig = winter != 1973)
 }
 
@@ -132,11 +133,13 @@ test_that("G4 zeichnet mit und ohne K5, Station ohne Höhe mit Warnung", {
 test_that("saisonrand_anteile rechnet Anteile und Höhenklassen", {
   ergebnis <- saisonrand_anteile(beispiel_winter(), beispiel_stationen(),
                                  parameter)
-  expect_equal(nrow(ergebnis), 2 * 2 * 10)
+  expect_equal(nrow(ergebnis), 3 * 2 * 10)
   dez <- filter(ergebnis, fenster == "Dezember")
   apr <- filter(ergebnis, fenster == parameter$rand_vergleich_name)
   expect_equal(unique(dez$anteil), 20 / 31)
   expect_equal(unique(apr$anteil), 5 / 15)
+  weih <- filter(ergebnis, fenster == parameter$weihnacht_name)
+  expect_equal(unique(weih$anteil), 9 / 18)
   expect_equal(as.character(unique(ergebnis$hoehenklasse[
     ergebnis$station_id == "HOCH"])), "über 2000 m")
   falsch <- mutate(beispiel_winter(), schneetage_apr = 16)
@@ -155,9 +158,9 @@ test_that("G5 zeichnet mit und ohne Trends", {
                    achsenabschnitt = 0.65, steigung = 0)
   expect_true(laesst_sich_zeichnen(
     zeichne_saisonraender(anteile, beispiel_stationen(), trends)))
-  ungueltig <- mutate(anteile, gueltig = FALSE)
-  expect_error(zeichne_saisonraender(ungueltig, beispiel_stationen()),
-               "keine gültigen Winter")
+  leer <- mutate(anteile, anteil = NA_real_)
+  expect_error(zeichne_saisonraender(leer, beispiel_stationen()),
+               "keine Winter mit Werten")
 })
 
 test_that("G6 unterscheidet signifikant, nicht signifikant, nicht berechenbar", {

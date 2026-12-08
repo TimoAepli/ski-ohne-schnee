@@ -168,12 +168,13 @@ zahl_text <- function(x, stellen = 1) {
 }
 
 # Zweck:   G1 – Schneetage pro Winter einer Station, Linie bei der Mindestzahl
-#          Schneetage und Sen-Trendgerade über die gültigen Winter. Ungültige
-#          Winter erscheinen als leere Kreise.
+#          Schneetage und Sen-Trendgerade. Ungültige Winter erscheinen als
+#          leere Kreise; sie gehen mit den gezählten Schneetagen in den Trend
+#          ein (E5).
 # Eingabe: winter_station Winterkennzahlen einer Station
 #                         (station_id, winter, schneetage, gueltig)
-#          trend     NULL oder eine Zeile aus trendtest(), gerechnet über die
-#                    gültigen Winter in zeitlicher Reihenfolge
+#          trend     NULL oder eine Zeile aus trendtest(), gerechnet über
+#                    alle Winter in zeitlicher Reihenfolge
 #          titel, quelle (z. B. "SLF"), parameter (min_schneetage)
 # Ausgabe: ggplot-Objekt
 zeichne_schneetage_verlauf <- function(winter_station, trend, titel, quelle,
@@ -186,6 +187,7 @@ zeichne_schneetage_verlauf <- function(winter_station, trend, titel, quelle,
   daten <- mutate(winter_station,
                   status = ifelse(gueltig %in% TRUE, "gültig", "ungültig"))
   gueltige <- filter(daten, status == "gültig", !is.na(schneetage))
+  mit_wert <- filter(daten, !is.na(schneetage))
 
   grafik <- ggplot(daten, aes(x = winter, y = schneetage)) +
     geom_hline(yintercept = parameter$min_schneetage, linetype = "dashed",
@@ -198,10 +200,10 @@ zeichne_schneetage_verlauf <- function(winter_station, trend, titel, quelle,
 
   untertitel <- paste0("Gestrichelt: ", parameter$min_schneetage,
                        " Schneetage")
-  if (!is.null(trend) && nrow(gueltige) > 0) {
+  if (!is.null(trend) && nrow(mit_wert) > 0) {
     steigung <- trend$sen_steigung
-    a <- sen_achsenabschnitt(gueltige$winter, gueltige$schneetage, steigung)
-    gerade <- tibble(winter = range(gueltige$winter)) |>
+    a <- sen_achsenabschnitt(mit_wert$winter, mit_wert$schneetage, steigung)
+    gerade <- tibble(winter = range(mit_wert$winter)) |>
       mutate(schneetage = a + steigung * winter)
     grafik <- grafik + geom_line(data = gerade, colour = "black",
                                  linewidth = 0.8)
@@ -326,22 +328,23 @@ zeichne_schneesicherheit_hoehe <- function(anteile, stationen, parameter,
 
 # --- G5 und G6 ---------------------------------------------------------------
 
-# Zweck:   G5 – Dezember und Vergleichsfenster nebeneinander: Anteil
-#          Schneetage pro Winter, eine Zeile pro Höhenklasse, nur gültige
-#          Winter. Mit Trendtabelle zusätzlich die Sen-Gerade pro Station.
+# Zweck:   G5 – Teilfenster (Dezember, Weihnachten, Vergleichsfenster)
+#          nebeneinander: Anteil Schneetage pro Winter, eine Zeile pro
+#          Höhenklasse. Ungültige Winter mit den gezählten Schneetagen (E5),
+#          wie im Trend. Mit Trendtabelle zusätzlich die Sen-Gerade pro Station.
 # Eingabe: anteile   Ausgabe von saisonrand_anteile()
 #          stationen Stationsliste
 #          trends    NULL oder Tabelle mit station_id, fenster,
 #                    achsenabschnitt, steigung (Anteil pro Winter)
 # Ausgabe: ggplot-Objekt; Stationen ohne Höhe werden mit Warnung weggelassen
 zeichne_saisonraender <- function(anteile, stationen, trends = NULL) {
-  pruefe_spalten(anteile, c("station_id", "winter", "gueltig", "hoehenklasse",
+  pruefe_spalten(anteile, c("station_id", "winter", "hoehenklasse",
                             "fenster", "anteil"), "Saisonrand-Anteile (G5)")
   daten <- mit_stationsangaben(anteile, stationen) |>
     ohne_hoehe_weglassen("G5") |>
-    filter(gueltig %in% TRUE)
+    filter(!is.na(anteil))
   if (nrow(daten) == 0) {
-    stop("G5: keine gültigen Winter zum Zeichnen.", call. = FALSE)
+    stop("G5: keine Winter mit Werten zum Zeichnen.", call. = FALSE)
   }
 
   grafik <- ggplot(daten, aes(x = winter, y = anteil, colour = station)) +
@@ -364,12 +367,14 @@ zeichne_saisonraender <- function(anteile, stationen, trends = NULL) {
     scale_y_continuous(labels = prozent, limits = c(0, 1)) +
     scale_colour_manual(values = grafikfarben, name = NULL) +
     labs(title = "Saisonränder: Anteil Schneetage pro Winter",
-         subtitle = "Nur gültige Winter; Anteil = Schneetage / Tage im Fenster",
+         subtitle = "Anteil = Schneetage / Tage im Fenster",
          x = "Winter (Jahr des Januars)", y = "Anteil Schneetage",
          caption = quellenangabe(daten$quelle)) +
     grafikstil() +
     # Höhenklassen waagrecht, damit sie nicht abgeschnitten werden
-    theme(strip.text.y = element_text(angle = 0))
+    theme(strip.text.y = element_text(angle = 0)) +
+    # Legende auf zwei Zeilen, sonst ist sie bei fünf Stationen zu breit
+    guides(colour = guide_legend(nrow = 2))
 }
 
 # Zweck:   G6 – Sen-Steigung pro Station gegen Stationshöhe; gefüllt =

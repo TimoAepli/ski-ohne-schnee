@@ -129,21 +129,23 @@ ist_schneesicher <- function(schneetage, parameter) {
 # Funktion: hundert_tage_regel(winterwerte, parameter)
 # Zweck:    Zählt für jedes Fenster aus parameter$regel_fenster
 #           aufeinanderfolgenden Wintern die schneesicheren Winter. Die
-#           Station gilt im Fenster als schneesicher, wenn der Anteil
-#           mindestens regel_winter / regel_fenster (7 von 10) beträgt.
-#           Vorläufig (Entscheid E5 offen, Vorschlag aus Kap. 4): Ein Fenster
-#           wird nur gewertet, wenn mindestens parameter$regel_min_gueltig
-#           Winter gültig sind; der Anteil bezieht sich dann auf die gültigen
-#           Winter. Fehlt ein Winter ganz, zählt er als ungültig.
+#           Station gilt im Fenster als schneesicher, wenn mindestens
+#           parameter$regel_winter (7) Winter schneesicher sind.
+#           Ungültige Winter (Entscheid E5 des Teams, 08.12.2026): Ein Winter
+#           mit fehlenden Tagen, der trotzdem mindestens min_schneetage
+#           gezählte Schneetage hat, zählt als schneesicher. Liegt er darunter,
+#           wird er weggelassen; dann müssen die übrigen Winter die 7 erreichen.
+#           Ein ganz fehlender Winter zählt nie als schneesicher.
 #           Massgebend ist die Untergrenze `schneetage`.
 # Eingabe:  winterwerte Tabelle mit station_id, winter, schneetage, gueltig
 #           parameter   Liste aus parameter.R (min_schneetage, regel_winter,
-#                       regel_fenster, regel_min_gueltig)
+#                       regel_fenster)
 # Ausgabe:  Tabelle, eine Zeile pro Station und Fenster:
 #           station_id, winter (letzter Winter des Fensters),
-#           winter_gueltig, winter_schneesicher (Anzahl im Fenster),
-#           anteil_schneesicher (0 bis 1), schneesicher (TRUE/FALSE);
-#           beide NA, wenn das Fenster nicht gewertet wird
+#           winter_gueltig (Anzahl gültige Winter, nur zur Information),
+#           winter_schneesicher (Anzahl schneesichere Winter),
+#           anteil_schneesicher (winter_schneesicher / regel_fenster),
+#           schneesicher (TRUE/FALSE)
 hundert_tage_regel <- function(winterwerte, parameter) {
   pruefe_spalten(winterwerte, c("station_id", "winter", "schneetage",
                                 "gueltig"), "Winterkennzahlen (K4)")
@@ -154,31 +156,26 @@ hundert_tage_regel <- function(winterwerte, parameter) {
          call. = FALSE)
   }
   breite <- parameter$regel_fenster
-  grenze <- parameter$regel_winter / parameter$regel_fenster
 
   winterwerte |>
     # Fehlende Winter als Zeile ergänzen, damit jedes Fenster wirklich
-    # aufeinanderfolgende Winter umfasst
+    # aufeinanderfolgende Winter umfasst (schneetage bleibt dort NA)
     group_by(station_id) |>
     complete(winter = seq(min(winter), max(winter)),
              fill = list(gueltig = FALSE)) |>
     arrange(winter, .by_group = TRUE) |>
     mutate(
-      zaehlt   = gueltig & !is.na(schneetage),
-      sicher   = zaehlt & ist_schneesicher(schneetage, parameter),
+      # schneesicher, wenn die gezählten Schneetage reichen, auch bei einem
+      # ungültigen Winter (E5); fehlender Winter (NA) zählt nicht
+      sicher = !is.na(schneetage) & ist_schneesicher(schneetage, parameter),
       # rollsumr: Summe über die letzten `breite` Winter (inkl. dem aktuellen);
       # die ersten breite - 1 Winter haben noch kein volles Fenster (NA)
-      winter_gueltig      = rollsumr(zaehlt, breite, fill = NA),
+      winter_gueltig      = rollsumr(gueltig, breite, fill = NA),
       winter_schneesicher = rollsumr(sicher, breite, fill = NA)) |>
     ungroup() |>
-    filter(!is.na(winter_gueltig)) |>
-    mutate(
-      gewertet = winter_gueltig >= parameter$regel_min_gueltig,
-      anteil_schneesicher = ifelse(gewertet,
-                                   winter_schneesicher / winter_gueltig,
-                                   NA_real_),
-      # kleine Toleranz, damit z. B. 7/10 sicher als 0,7 zählt
-      schneesicher = anteil_schneesicher >= grenze - 1e-9) |>
+    filter(!is.na(winter_schneesicher)) |>
+    mutate(anteil_schneesicher = winter_schneesicher / breite,
+           schneesicher = winter_schneesicher >= parameter$regel_winter) |>
     select(station_id, winter, winter_gueltig, winter_schneesicher,
            anteil_schneesicher, schneesicher)
 }
@@ -329,20 +326,22 @@ schneesicherheitsgrenze <- function(anteile, stationen, parameter) {
 # --- K6 Saisonränder (Teilfrage 3) ------------------------------------------
 # Nicht Teil von K1 bis K4; geschrieben mit KI-Unterstützung (KI-Protokoll).
 #
-# Zweck:   Rechnet die Schneetage im Dezember und im Vergleichsfenster in
-#          Anteile der Fensterlänge um, weil die Fenster ungleich lang sind
-#          (31 und 15 Tage), und hängt die Höhenklasse der Station an.
-# Eingabe: winterwerte Winterkennzahlen (station_id, winter, schneetage_dez,
-#                      schneetage_apr, gueltig)
+# Zweck:   Rechnet die Schneetage der Teilfenster (Dezember, Weihnachten,
+#          Vergleichsfenster) in Anteile der Fensterlänge um, weil die Fenster
+#          ungleich lang sind (31, 18 und 15 Tage), und hängt die Höhenklasse
+#          der Station an (FA-13).
+# Eingabe: winterwerte Winterkennzahlen (station_id, winter, gueltig und die
+#                      Spalten aus teilfenster_liste(), z. B. schneetage_dez)
 #          stationen   Stationsliste (station_id, hoehe_station_m)
-#          parameter   Liste aus parameter.R (rand_*, hoehenklassen_*)
-# Ausgabe: Tabelle mit zwei Zeilen pro Station und Winter: station_id,
-#          winter, gueltig, hoehenklasse, fenster (Faktor: "Dezember" und
-#          parameter$rand_vergleich_name), schneetage, fensterlaenge, anteil
+#          parameter   Liste aus parameter.R (rand_*, weihnacht_*,
+#                      hoehenklassen_*)
+# Ausgabe: Tabelle mit drei Zeilen pro Station und Winter: station_id,
+#          winter, gueltig, hoehenklasse, fenster (Faktor in der Reihenfolge
+#          von teilfenster_liste()), schneetage, fensterlaenge, anteil
 saisonrand_anteile <- function(winterwerte, stationen, parameter) {
-  pruefe_spalten(winterwerte, c("station_id", "winter", "schneetage_dez",
-                                "schneetage_apr", "gueltig"),
-                 "Winterkennzahlen (K6)")
+  liste <- teilfenster_liste(parameter)
+  pruefe_spalten(winterwerte, c("station_id", "winter", "gueltig",
+                                liste$spalte), "Winterkennzahlen (K6)")
   pruefe_spalten(stationen, c("station_id", "hoehe_station_m"),
                  "Stationsliste")
   unbekannt <- setdiff(unique(winterwerte$station_id), stationen$station_id)
@@ -350,19 +349,14 @@ saisonrand_anteile <- function(winterwerte, stationen, parameter) {
     stop("Station nicht in der Stationsliste: ",
          paste(unbekannt, collapse = ", "), call. = FALSE)
   }
-  laenge_dez <- parameter$rand_dez_ende_tag - parameter$rand_dez_beginn_tag + 1
-  laenge_vgl <- parameter$rand_vergleich_ende_tag -
-    parameter$rand_vergleich_beginn_tag + 1
-  namen <- c("Dezember", parameter$rand_vergleich_name)
+  liste$fensterlaenge <- teilfenster_laenge(liste, parameter)
 
   ergebnis <- winterwerte |>
-    select(station_id, winter, gueltig, schneetage_dez, schneetage_apr) |>
-    pivot_longer(c(schneetage_dez, schneetage_apr), names_to = "spalte",
+    select(station_id, winter, gueltig, all_of(liste$spalte)) |>
+    pivot_longer(all_of(liste$spalte), names_to = "spalte",
                  values_to = "schneetage") |>
-    mutate(fenster = factor(ifelse(spalte == "schneetage_dez", namen[1],
-                                   namen[2]), levels = namen),
-           fensterlaenge = ifelse(spalte == "schneetage_dez", laenge_dez,
-                                  laenge_vgl),
+    left_join(select(liste, spalte, fenster, fensterlaenge), by = "spalte") |>
+    mutate(fenster = factor(fenster, levels = liste$fenster),
            anteil = schneetage / fensterlaenge) |>
     select(-spalte)
 
@@ -387,52 +381,106 @@ saisonrand_anteile <- function(winterwerte, stationen, parameter) {
 # Geschrieben mit KI-Unterstützung (KI-Protokoll); verbindet K1 bis K3 und die
 # Teilfenster zu einer Tabelle (Tabelle 3 der Anforderungsanalyse).
 
+# Zweck:   Die drei Teilfenster aus FA-13 an einem Ort: Spaltenname in den
+#          Winterkennzahlen, Anzeigename und Beginn/Ende aus parameter.
+# Eingabe: parameter Liste aus parameter.R (rand_*, weihnacht_*)
+# Ausgabe: Tabelle mit spalte, fenster, beginn_monat, beginn_tag,
+#          ende_monat, ende_tag; eine Zeile pro Teilfenster
+teilfenster_liste <- function(parameter) {
+  p <- parameter
+  tibble(
+    spalte       = c("schneetage_dez", "schneetage_weihnacht",
+                     "schneetage_apr"),
+    fenster      = c("Dezember", p$weihnacht_name, p$rand_vergleich_name),
+    beginn_monat = c(p$rand_dez_monat, p$weihnacht_beginn_monat,
+                     p$rand_vergleich_monat),
+    beginn_tag   = c(p$rand_dez_beginn_tag, p$weihnacht_beginn_tag,
+                     p$rand_vergleich_beginn_tag),
+    ende_monat   = c(p$rand_dez_monat, p$weihnacht_ende_monat,
+                     p$rand_vergleich_monat),
+    ende_tag     = c(p$rand_dez_ende_tag, p$weihnacht_ende_tag,
+                     p$rand_vergleich_ende_tag))
+}
+
+# Zweck:   Beginn und Ende eines Teilfensters im Winter `winter` als Datum.
+#          Monate ab dem Beginnmonat der Saison (Dezember) liegen im Vorjahr,
+#          so geht ein Fenster wie 20.12. bis 6.1. über den Jahreswechsel.
+# Eingabe: winter (Vektor), beginn_monat, beginn_tag, ende_monat, ende_tag,
+#          parameter (saison_beginn_monat)
+# Ausgabe: Liste mit beginn und ende (Date, gleich lang wie winter)
+teilfenster_daten <- function(winter, beginn_monat, beginn_tag, ende_monat,
+                              ende_tag, parameter) {
+  jahr <- function(monat) winter - (monat >= parameter$saison_beginn_monat)
+  list(beginn = make_date(jahr(beginn_monat), beginn_monat, beginn_tag),
+       ende   = make_date(jahr(ende_monat), ende_monat, ende_tag))
+}
+
+# Zweck:   Länge der Teilfenster in Tagen (beide Ränder zählen). Gerechnet
+#          in einem Winter ohne 29. Februar (2001); die Teilfenster aus
+#          parameter enthalten keinen Februar.
+# Eingabe: liste Ausgabe von teilfenster_liste(), parameter
+# Ausgabe: ganze Zahlen, eine pro Zeile von liste
+teilfenster_laenge <- function(liste, parameter) {
+  d <- teilfenster_daten(2001, liste$beginn_monat, liste$beginn_tag,
+                         liste$ende_monat, liste$ende_tag, parameter)
+  as.integer(d$ende - d$beginn) + 1L
+}
+
 # Zweck:   Zählt pro Station und Winter die Schneetage in einem Teilfenster
-#          innerhalb eines Monats (FA-13), z. B. 1. bis 31. Dezember oder
-#          1. bis 15. April. Wie bei K1 zählen fehlende Tage nicht.
+#          (FA-13), z. B. 1. bis 31. Dezember, 20. Dezember bis 6. Januar
+#          oder 1. bis 15. April. Wie bei K1 zählen fehlende Tage nicht.
 # Eingabe: tage      Tageswerte (station_id, datum, hs_cm)
-#          monat, beginn_tag, ende_tag  Teilfenster (aus parameter$rand_*)
+#          beginn_monat, beginn_tag, ende_monat, ende_tag  Teilfenster
 #          parameter Liste aus parameter.R (schwellenwert_cm, Saisonfenster)
 # Ausgabe: Tabelle station_id, winter, schneetage (eine Zeile pro Station und
 #          Winter mit mindestens einem Tag im Teilfenster)
-zaehle_teilfenster <- function(tage, monat, beginn_tag, ende_tag, parameter) {
-  pruefe_spalten(tage, c("station_id", "datum", "hs_cm"), "Tageswerte")
-  if (beginn_tag > ende_tag) {
-    stop("Teilfenster: Beginntag nach Endtag (", beginn_tag, " > ", ende_tag,
-         ").", call. = FALSE)
+zaehle_teilfenster <- function(tage, beginn_monat, beginn_tag, ende_monat,
+                               ende_tag, parameter) {
+  pruefe_spalten(tage, c("station_id", "datum", "hs_cm"), "Teilfenster")
+  probe <- teilfenster_daten(2001, beginn_monat, beginn_tag, ende_monat,
+                             ende_tag, parameter)
+  if (is.na(probe$beginn) || is.na(probe$ende)) {
+    stop("Teilfenster: ungültiges Datum (", beginn_tag, ".", beginn_monat,
+         ". bis ", ende_tag, ".", ende_monat, ".).", call. = FALSE)
   }
+  if (probe$beginn > probe$ende) {
+    stop("Teilfenster: Beginn nach Ende (", beginn_tag, ".", beginn_monat,
+         ". bis ", ende_tag, ".", ende_monat, ".).", call. = FALSE)
+  }
+  winter <- saisonfenster(tage$datum, parameter)$winter
+  fenster <- teilfenster_daten(winter, beginn_monat, beginn_tag, ende_monat,
+                               ende_tag, parameter)
   tage |>
-    mutate(winter = saisonfenster(datum, parameter)$winter) |>
-    filter(month(datum) == monat, day(datum) >= beginn_tag,
-           day(datum) <= ende_tag) |>
+    mutate(winter = winter) |>
+    filter(datum >= fenster$beginn, datum <= fenster$ende) |>
     group_by(station_id, winter) |>
     summarise(schneetage = sum(hs_cm >= parameter$schwellenwert_cm,
                                na.rm = TRUE), .groups = "drop")
 }
 
 # Zweck:   Winterkennzahlen aller Stationen ab dem Startwinter: K1, K2, K3
-#          und die Teilfenster Dezember und Vergleichsfenster (K6-Eingabe).
+#          und die Teilfenster Dezember, Weihnachten und Vergleichsfenster
+#          (K6-Eingabe).
 # Eingabe: tage      Tageswerte aller Stationen
 #          parameter Liste aus parameter.R
 # Ausgabe: Tabelle, eine Zeile pro Station und Winter: station_id, winter,
 #          schneetage, schneetage_obergrenze, tage_erwartet, tage_gemessen,
 #          vollstaendigkeit, gueltig, schneesicher, schneetage_dez,
-#          schneetage_apr (Vergleichsfenster, Name siehe E11)
+#          schneetage_weihnacht, schneetage_apr
 winterkennzahlen <- function(tage, parameter) {
-  dez <- zaehle_teilfenster(tage, parameter$rand_dez_monat,
-                            parameter$rand_dez_beginn_tag,
-                            parameter$rand_dez_ende_tag, parameter) |>
-    rename(schneetage_dez = schneetage)
-  vgl <- zaehle_teilfenster(tage, parameter$rand_vergleich_monat,
-                            parameter$rand_vergleich_beginn_tag,
-                            parameter$rand_vergleich_ende_tag, parameter) |>
-    rename(schneetage_apr = schneetage)
   ergebnis <- zaehle_schneetage(tage, parameter) |>
     inner_join(berechne_vollstaendigkeit(tage, parameter),
                by = c("station_id", "winter")) |>
-    mutate(schneesicher = ist_schneesicher(schneetage, parameter)) |>
-    left_join(dez, by = c("station_id", "winter")) |>
-    left_join(vgl, by = c("station_id", "winter")) |>
+    mutate(schneesicher = ist_schneesicher(schneetage, parameter))
+  liste <- teilfenster_liste(parameter)
+  for (i in seq_len(nrow(liste))) {
+    teil <- zaehle_teilfenster(tage, liste$beginn_monat[i],
+                               liste$beginn_tag[i], liste$ende_monat[i],
+                               liste$ende_tag[i], parameter)
+    names(teil)[names(teil) == "schneetage"] <- liste$spalte[i]
+    ergebnis <- left_join(ergebnis, teil, by = c("station_id", "winter"))
+  }
+  ergebnis <- ergebnis |>
     filter(winter >= parameter$start_winter) |>
     arrange(station_id, winter)
   if (nrow(ergebnis) == 0) {

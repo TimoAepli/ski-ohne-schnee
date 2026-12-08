@@ -23,9 +23,6 @@ parameter <- list(
   min_schneetage  = 100,
   regel_winter    = 7,
   regel_fenster   = 10,
-  # Vorläufig (Entscheid E5 offen): Ein Zehnjahresfenster wird nur gewertet,
-  # wenn mindestens so viele Winter gültig sind
-  regel_min_gueltig = 8,
 
   # Ein Winter gilt als auswertbar, wenn mindestens dieser Anteil der Tage
   # im Saisonfenster einen Messwert hat
@@ -43,12 +40,20 @@ parameter <- list(
   rand_dez_monat      = 12,
   rand_dez_beginn_tag = 1,
   rand_dez_ende_tag   = 31,
-  # Vergleichsfenster: 1. bis 15. April (offen, Entscheid E11: April oder
-  # Februar). Die Winterkennzahlen führen es in der Spalte schneetage_apr.
+  # Vergleichsfenster: 1. bis 15. April (Entscheid E11: April).
+  # Die Winterkennzahlen führen es in der Spalte schneetage_apr.
   rand_vergleich_name       = "April",
   rand_vergleich_monat      = 4,
   rand_vergleich_beginn_tag = 1,
   rand_vergleich_ende_tag   = 15,
+  # Weihnachtstage (Entscheid E6): Weihnachtsferien in der Ostschweiz und in
+  # Graubünden, als festes Fenster 20. Dezember bis 6. Januar (18 Tage).
+  # Spalte schneetage_weihnacht in den Winterkennzahlen.
+  weihnacht_name         = "Weihnachten",
+  weihnacht_beginn_monat = 12,
+  weihnacht_beginn_tag   = 20,
+  weihnacht_ende_monat   = 1,
+  weihnacht_ende_tag     = 6,
 
   # --- Einlesen MeteoSchweiz ---
   # Spalte der täglichen Gesamtschneehöhe gemäss Parameterliste
