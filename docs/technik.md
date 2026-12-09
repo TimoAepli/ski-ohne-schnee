@@ -1,7 +1,7 @@
 # Technische Dokumentation
 
 Auswertungsprogramm «Ski ohne Schnee?»
-Stand: 08.12.2026 · Gilt für den Stand von `master`
+Stand: 09.12.2026 · Gilt für den Stand von `master`
 
 Diese Dokumentation beschreibt, wie das Programm aufgebaut ist und
 funktioniert. *Was* es berechnen muss (Kennzahlen, Rechenregeln,
@@ -138,7 +138,8 @@ Ausgabe. Diese Tabelle gibt den Überblick.
 | `quellenangabe(quelle)` | Text «Quelle: …» aus der Spalte `quelle` der Daten |
 | `zeichne_schneehoehenreihe(tage_station, titel, achsenabstand)` | ganze Schneehöhenreihe einer Station, Lücken als orange Striche, Quelle aus den Daten |
 | `zeichne_datenluecken(uebersicht, titel, quelle)` | Balken der Tage ohne Messwert pro Jahr |
-| `grafikstil()`, `grafikfarben`, `prozent(x)`, `zahl_text(x, stellen)` | einheitliches Aussehen, Farben ohne Rot-Grün-Gegensatz, Beschriftungen «70 %» und «-3,3» |
+| `grafikstil()`, `grafikfarben`, `prozent(x)`, `zahl_text(x, stellen)` | einheitliches Aussehen, 12 Farben ohne Rot-Grün-Gegensatz (Okabe-Ito und Paul Tol), Beschriftungen «70 %» und «-3,3» |
+| `farbskala(werte, name)` | Farbskala mit einer Farbe pro Station (G3, G4, G5); Fehler bei mehr als 12 Gruppen |
 | `speichere_grafik(grafik, name, ordner, breite_cm, hoehe_cm)` | speichert eine Grafik als PNG und PDF (FA-27) |
 | `mit_stationsangaben(tabelle, stationen)` | hängt Name, Höhe, Quelle und Beschriftung an; Stationen nach Höhe sortiert; Fehler bei unbekannter Station |
 | `ohne_hoehe_weglassen(tabelle, grafik)` | lässt Stationen ohne Höhe mit Warnung weg (Grafiken mit Höhenachse) |
@@ -312,8 +313,8 @@ Alle Werte in [R/parameter.R](../R/parameter.R). Im Code steht
 | Station ohne Schneehöhe | Fehler | `ab_messbeginn` |
 | Ganz fehlender Kalendertag | als `NA` ergänzt | `ergaenze_fehlende_tage` |
 | Laufender Winter (Saisonfenster endet nach dem letzten Messwert, z. B. Elm bis 06.12.2026) | weggelassen und gemeldet; ein Winter lässt sich erst nach dem Saisonende auswerten | `winterkennzahlen` |
-| Station mit spätem Messbeginn (Elm ab 1989/90) | Winter vor dem Messbeginn fehlen; die Station fehlt in der ersten Vergleichsperiode (T4, K5) und ihr Trend beginnt später | `anteile_perioden`, `trends_pro_gruppe` |
-| SLF: Sommer ohne Zeilen | als `NA` ergänzt (nie 0); betrifft das Saisonfenster nicht. Im Winter 1970/71 bis 2025/26 fehlen bei 7DI0 im Winter 2019/20 15 Saisontage, bei 3EL0 in den Wintern 2019/20 und 2025/26 je 15 | `ergaenze_fehlende_tage` |
+| Station mit spätem Messbeginn (Elm ab 1989/90, Motta Naluns 1982/83, Corvatsch 1993/94, Plaun Laax 1999/2000) | Winter vor dem Messbeginn fehlen; die Station fehlt in der ersten Vergleichsperiode (T4, K5) und ihr Trend beginnt später | `anteile_perioden`, `trends_pro_gruppe` |
+| SLF: Sommer ohne Zeilen | als `NA` ergänzt (nie 0); betrifft das Saisonfenster nicht. Im Winter 2019/20 fehlen bei 3EL0, 5PL0 und 7DI0 die Tage 1. bis 15. April 2020 (je 15 Saisontage, Winter ungültig), bei 3EL0 zusätzlich 15 Tage im Winter 2025/26 | `ergaenze_fehlende_tage` |
 | SLF: keine oder mehrere Dateien pro Station, fremdes Kürzel, Datum nicht lesbar | Fehler | `lies_station_slf`, `lies_slf_datei` |
 | Ungültiger Winter (unter `min_vollstaendigkeit` Messwerte) | K4: schneesicher, wenn die gezählten Schneetage `min_schneetage` erreichen, sonst weggelassen; Trend: geht mit den gezählten Schneetagen ein (E5, Entscheid 08.12.2026) | `hundert_tage_regel`, `trends_pro_gruppe` |
 | Ganz fehlender Winter | K4: nie schneesicher; Trend: kein Trend, Hinweis | `hundert_tage_regel`, `trends_pro_gruppe` |
@@ -404,7 +405,7 @@ erzeugt kleine künstliche Testdaten.
 | `test-kennzahlen.R` | TC-01 bis TC-10 für K1 bis K4; K4 mit ungültigen und fehlenden Wintern (E5); Fehleingaben K1 bis K4; Höhenklassen (FA-14); TC-13 und Randfälle für K5 | alle 21 Tests bestehen (64 Prüfungen) |
 | `test-statistik.R` | TC-11, TC-12 (Trendtest), Fehlerfälle | alle bestehen (mit Paket `trend`, 30.11.2026); ohne `trend` werden TC-11 und TC-12 übersprungen |
 | `test-auswertung.R` | Teilfenster (Dezember, Weihnachten über den Jahreswechsel, April), Winterkennzahlen, Vergleichsperioden, Trends pro Gruppe (ungültiger Winter zählt, fehlender gibt Hinweis), `berechne_resultate` und alle Grafiken mit Testdaten, Anzeigetabellen, Sensitivität (Varianten, verschobene erste Periode), laufender Winter weggelassen | 8 von 8 bestehen (58 Prüfungen) |
-| `test-grafiken.R` | Export PNG/PDF, Stationsangaben, Sen-Achsenabschnitt, K6-Anteile, G1 bis G6 mit erfundenen Daten: Grafik lässt sich zeichnen, Fehler bei fehlender Spalte, Warnung bei Station ohne Höhe | 13 von 13 bestehen |
+| `test-grafiken.R` | Export PNG/PDF, Stationsangaben, Sen-Achsenabschnitt, K6-Anteile, G1 bis G6 mit erfundenen Daten: Grafik lässt sich zeichnen, Fehler bei fehlender Spalte, Warnung bei Station ohne Höhe, Farbskala höchstens 12 Gruppen | 14 von 14 bestehen |
 
 Ausführen: `Rscript -e "testthat::test_dir('tests')"`
 
@@ -514,7 +515,11 @@ Datei und, falls betroffen, im [README](../README.md) nachgeführt.
 | K5 1971–1980: «Spanne nicht eindeutig» (Sedrun 1413 m nicht schneesicher, Flumserberg 1310 m schneesicher), Gerade bei 1243 m unter allen Stationen; Darstellung im Bericht klären | FA-12 |
 | Skigebiet für 3FB0, 5SE0, 7DI0 festlegen und Höhen nachtragen; `bergbahn` und `distanz_km` in `stationen.csv` füllen (Schlüssel zu `wirtschaft.csv`, Messpunkt für die Distanz festlegen) | T1, FA-23 |
 | Temperatur (E8): Tagesmittel `tre200d0` der MeteoSchweiz-Stationen Elm (für Braunwald und Flumserberg), Arosa, Disentis (Sedrun), Segl-Maria (Bernina Diavolezza) einlesen, Wintermittel, Trend und Grafik | E8, H2 |
-| Elm (3EL0) erst ab 1989/90: kein Wert in der ersten Vergleichsperiode 1971–1980, Trend nur über 37 Winter (−2,0 Tage pro Jahrzehnt, nicht signifikant) und damit nicht direkt mit den anderen Stationen vergleichbar. Darstellung im Bericht klären | FA-11, K7 |
+| Späte Reihen: Elm (ab 1989/90, 37 Winter), Motta Naluns (ab 1982/83, 44), Corvatsch (ab 1993/94, 33), Plaun Laax (ab 1999/2000, 27) fehlen in der ersten Vergleichsperiode 1971–1980; ihre Trends sind kürzer und nicht direkt mit den 56-Winter-Reihen vergleichbar. Darstellung im Bericht klären | FA-11, K7 |
+| Trend genau 0 bei Weissfluhjoch, Corvatsch und Motta Naluns: dort liegt fast jeden Winter an allen 136 Tagen Schnee (viele gleiche Werte, Median der Steigungen 0). Kein Rechenfehler | K7 |
+| 1. bis 15. April 2020 fehlt bei Elm, Plaun Laax und Bernina Diavolezza (wohl Messunterbruch im Frühling 2020); beim SLF nachfragen | K2 |
+| G3 mit 11 Linien schwer lesbar, in G4 überlappen einzelne Beschriftungen; allenfalls G3 als kleine Einzelgrafiken pro Station | G3, G4 |
+| Gebiet, Tal- und Berghöhe für die neuen Stationen (Davos Klosters, Laax, Corvatsch, Scuol) nachtragen | T1 |
 | Sensitivität: Die Varianten der Vollständigkeit (80 %, 95 %) ändern die Kernresultate nicht, weil ungültige Winter seit E5 mit den gezählten Schneetagen zählen; nur die Zahl gültiger Winter ändert. Der Startwinter verändert dagegen Trends (z. B. Braunwald signifikant ab 1972) und die erste Periode. Im Bericht einordnen | T5, FA-19 |
 | K5 bei Startwinter 1972 und 1976: Gerade ergibt eine negative Grenzhöhe (fast alle Stationen schneesicher, flache Gerade); bei 1972 keine Spanne (alle schneesicher). Nur Hinweis, nicht korrigiert | T5, FA-12 |
 | Saisonränder April und Weihnachten: Sen-Steigung bei fast allen Stationen genau 0, obwohl der Mann-Kendall-Test signifikant ist. Ursache: viele gleiche Werte (Anteil oft 0 oder 1), der Median der Steigungen ist dann 0. Kein Rechenfehler; Darstellung in G5 und im Bericht klären | K6, K7 |
