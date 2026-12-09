@@ -175,3 +175,8 @@ test_that("G6 unterscheidet signifikant, nicht signifikant, nicht berechenbar", 
   doppelt <- bind_rows(trends, trends[1, ])
   expect_error(zeichne_trend_hoehe(doppelt, beispiel_stationen()), "doppelt")
 })
+
+test_that("Farbskala: höchstens so viele Gruppen wie Farben", {
+  expect_s3_class(farbskala(letters[1:12]), "ScaleDiscrete")
+  expect_error(farbskala(letters[1:13]), "Zu viele Stationen")
+})

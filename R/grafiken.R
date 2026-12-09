@@ -70,9 +70,24 @@ zeichne_datenluecken <- function(uebersicht, titel, quelle) {
 
 # --- Gemeinsamer Stil und Export (FA-27) ------------------------------------
 
-# Farben ohne Rot-Grün-Gegensatz (Palette nach Okabe und Ito)
+# Farben ohne Rot-Grün-Gegensatz: Palette nach Okabe und Ito, ergänzt um vier
+# Farben aus der Palette «muted» von Paul Tol (12 Farben, eine pro Station)
 grafikfarben <- c("#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00",
-                  "#56B4E9", "#F0E442", "#000000")
+                  "#56B4E9", "#F0E442", "#000000", "#882255", "#44AA99",
+                  "#999933", "#AA4499")
+
+# Zweck:   Farbskala für eine Grafik mit einer Farbe pro Station oder Gruppe;
+#          klare Fehlermeldung, wenn es mehr Gruppen als Farben gibt.
+# Eingabe: werte (Spalte, nach der eingefärbt wird), name (Legendentitel)
+# Ausgabe: ggplot-Farbskala
+farbskala <- function(werte, name = NULL) {
+  anzahl <- length(unique(werte))
+  if (anzahl > length(grafikfarben)) {
+    stop("Zu viele Stationen für eine Grafik: ", anzahl, " (höchstens ",
+         length(grafikfarben), " Farben in grafikfarben).", call. = FALSE)
+  }
+  scale_colour_manual(values = grafikfarben, name = name)
+}
 
 # Zweck:   Einheitliches Aussehen der Grafiken G1 bis G6.
 # Eingabe: keine
@@ -268,14 +283,15 @@ zeichne_regel_fenster <- function(fenster, stationen, parameter) {
     geom_hline(yintercept = grenze, linetype = "dashed") +
     geom_line(na.rm = TRUE) +
     scale_y_continuous(labels = prozent, limits = c(0, 1)) +
-    scale_colour_manual(values = grafikfarben, name = NULL) +
+    farbskala(daten$station) +
     labs(title = paste0("Anteil schneesicherer Winter im gleitenden Fenster ",
                         "aus ", parameter$regel_fenster, " Wintern"),
          subtitle = paste0("Gestrichelt: Regel ", parameter$regel_winter,
                            " von ", parameter$regel_fenster, " Wintern"),
          x = "Letzter Winter des Fensters", y = "Anteil schneesicherer Winter",
          caption = quellenangabe(daten$quelle)) +
-    grafikstil()
+    grafikstil() +
+    guides(colour = guide_legend(ncol = 3))
 }
 
 # Zweck:   G4 – Anteil schneesicherer Winter gegen Stationshöhe, eine Farbe
@@ -315,7 +331,7 @@ zeichne_schneesicherheit_hoehe <- function(anteile, stationen, parameter,
   }
   grafik +
     scale_y_continuous(labels = prozent, limits = c(0, 1.08)) +
-    scale_colour_manual(values = grafikfarben, name = "Periode") +
+    farbskala(daten$periode, "Periode") +
     # Platz links und rechts, damit Stationsnamen nicht abgeschnitten werden
     scale_x_continuous(expand = expansion(mult = 0.12)) +
     labs(title = "Anteil schneesicherer Winter nach Stationshöhe",
@@ -365,7 +381,7 @@ zeichne_saisonraender <- function(anteile, stationen, trends = NULL) {
   grafik +
     facet_grid(hoehenklasse ~ fenster) +
     scale_y_continuous(labels = prozent, limits = c(0, 1)) +
-    scale_colour_manual(values = grafikfarben, name = NULL) +
+    farbskala(daten$station) +
     labs(title = "Saisonränder: Anteil Schneetage pro Winter",
          subtitle = "Anteil = Schneetage / Tage im Fenster",
          x = "Winter (Jahr des Januars)", y = "Anteil Schneetage",
@@ -373,8 +389,8 @@ zeichne_saisonraender <- function(anteile, stationen, trends = NULL) {
     grafikstil() +
     # Höhenklassen waagrecht, damit sie nicht abgeschnitten werden
     theme(strip.text.y = element_text(angle = 0)) +
-    # Legende auf zwei Zeilen, sonst ist sie bei fünf Stationen zu breit
-    guides(colour = guide_legend(nrow = 2))
+    # Legende in drei Spalten, sonst ist sie bei vielen Stationen zu breit
+    guides(colour = guide_legend(ncol = 3))
 }
 
 # Zweck:   G6 – Sen-Steigung pro Station gegen Stationshöhe; gefüllt =
