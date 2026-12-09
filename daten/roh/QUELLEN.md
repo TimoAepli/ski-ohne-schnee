@@ -74,17 +74,26 @@ Quellenangabe. Bis zur Klärung steht in den Grafiken «Quelle: SLF».
 | slf/5SE0_Sedrun_1967.csv | Sedrun | 29.10.1967 | 22.11.2026 |
 | slf/7DI0_Bernina_Diavolezza_1945.csv | Bernina Diavolezza | 01.11.1945 | 22.11.2026 |
 | slf/3EL0_Elm_1989.csv | Elm | 01.10.1989 | 06.12.2026 |
+| slf/5DF0_Davos_Flueelastrasse_1945.csv | Davos Flüelastrasse | 01.11.1945 | 06.12.2026 |
+| slf/5WJ0_Weissfluhjoch_1936.csv | Weissfluhjoch | 26.09.1936 | 06.12.2026 |
+| slf/5PL0_Plaun_Laax_1999.csv | Plaun Laax | 01.10.1999 | 06.12.2026 |
+| slf/7CO0_Corvatsch_1993.csv | Corvatsch | 01.10.1993 | 06.12.2026 |
+| slf/7MT0_Motta_Naluns_1982.csv | Motta Naluns | 01.11.1982 | 06.12.2026 |
 
 Die Datei von Elm hat uns das Team am 08.12.2026 übergeben (Originalname
 `3EL0.csv`, nur umbenannt, Inhalt Byte für Byte gleich). Höhe 1690 m laut
-Stationsliste unten.
+Stationsliste unten. Die Dateien 5DF0, 5WJ0, 5PL0, 7CO0 und 7MT0 hat uns
+das Team am 09.12.2026 übergeben (Originalname `<Kürzel>.csv`, nur
+umbenannt, Inhalt Byte für Byte gleich).
 
 ### Stationsliste (Höhen)
 
 Die Höhen der SLF-Stationen in `daten/manuell/stationen.csv` stammen aus
 dem Feld `elevation` der öffentlichen Stationsliste der SLF-Messfelder:
 https://measurement-api.slf.ch/public/api/study-plot/stations
-(abgerufen 30.11.2026; Datei nicht abgelegt).
+(abgerufen 30.11.2026). Seit 09.12.2026 liegt die Stationsliste als
+`slf/meta/stations.csv` ab (vom Team heruntergeladen, unverändert; Spalten
+network, station_code, label, active, lon, lat, elevation, station_type).
 
 ### Format (gemäss Spaltenbeschreibung «Measurands» des SLF)
 
