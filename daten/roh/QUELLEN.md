@@ -5,6 +5,9 @@ Alle Dateien in `daten/roh/` sind unveränderte Originale.
 **Seit 08.12.2026** wertet das Programm nur noch die SLF-Dateien aus
 (Entscheid des Teams). Die MeteoSchweiz-Dateien unten bleiben als Original
 liegen, gehören aber nicht mehr zu einer Station in `stationen.csv`.
+Ausnahme seit 13.12.2026: die Lufttemperatur aus dem Messnetz SwissMetNet
+(Abschnitt «Lufttemperatur» unten), zugeordnet über die Spalte
+`temperatur_station` in `stationen.csv`.
 
 **Lizenz:** Creative Commons CC BY 4.0
 (Nutzungsbedingungen: https://opendatadocs.meteoswiss.ch/general/terms-of-use)
@@ -36,6 +39,34 @@ in `stationen.csv`), bleiben aber als Beleg für die Datenlücke 1981 bis 1997.
 
 «historical» reicht vom Messbeginn bis zum 31. Dezember des Vorjahrs,
 «recent» vom 1. Januar des laufenden Jahres bis zum Vortag des Bezugs.
+
+## Lufttemperatur (Messnetz ogd-smn, SwissMetNet)
+
+Für Entscheid E8 (Temperatur als zusätzliche Eingabe). Lizenz und
+Quellenangabe wie oben (CC BY 4.0, «Quelle: MeteoSchweiz»).
+Dokumentation:
+https://opendatadocs.meteoswiss.ch/a-data-groundbased/a1-automatic-weather-stations
+
+Verwendet wird nur die Spalte `tre200d0`: «Lufttemperatur 2 m über Boden;
+Tagesmittel», Einheit °C (laut `meta/ogd-smn_meta_parameters.csv`). Die
+Dateien enthalten weitere Grössen (41 Spalten), die nicht eingelesen werden.
+Kodierung ASCII, sonst gleiches Format wie die Schneehöhen-Dateien.
+
+| Datei | Adresse | Bezugsdatum |
+|-------|---------|-------------|
+| meteoschweiz/ogd-smn_elm_d_historical.csv | https://data.geo.admin.ch/ch.meteoschweiz.ogd-smn/elm/ogd-smn_elm_d_historical.csv | 13.12.2026 |
+| meteoschweiz/ogd-smn_elm_d_recent.csv | https://data.geo.admin.ch/ch.meteoschweiz.ogd-smn/elm/ogd-smn_elm_d_recent.csv | 13.12.2026 |
+| meteoschweiz/ogd-smn_aro_d_historical.csv | https://data.geo.admin.ch/ch.meteoschweiz.ogd-smn/aro/ogd-smn_aro_d_historical.csv | 13.12.2026 |
+| meteoschweiz/ogd-smn_aro_d_recent.csv | https://data.geo.admin.ch/ch.meteoschweiz.ogd-smn/aro/ogd-smn_aro_d_recent.csv | 13.12.2026 |
+| meteoschweiz/ogd-smn_dis_d_historical.csv | https://data.geo.admin.ch/ch.meteoschweiz.ogd-smn/dis/ogd-smn_dis_d_historical.csv | 13.12.2026 |
+| meteoschweiz/ogd-smn_dis_d_recent.csv | https://data.geo.admin.ch/ch.meteoschweiz.ogd-smn/dis/ogd-smn_dis_d_recent.csv | 13.12.2026 |
+| meteoschweiz/ogd-smn_sia_d_historical.csv | https://data.geo.admin.ch/ch.meteoschweiz.ogd-smn/sia/ogd-smn_sia_d_historical.csv | 13.12.2026 |
+| meteoschweiz/ogd-smn_sia_d_recent.csv | https://data.geo.admin.ch/ch.meteoschweiz.ogd-smn/sia/ogd-smn_sia_d_recent.csv | 13.12.2026 |
+
+Messbeginn `tre200d0` laut `meta/ogd-smn_meta_datainventory.csv`: Elm
+01.02.1878, Arosa 01.01.1931, Disentis 01.01.1959, Segl-Maria 01.12.1863.
+Die Stationen und Höhen stehen in `meta/ogd-smn_meta_stations.csv` (Elm
+958 m, Disentis 1197 m, Segl-Maria 1804 m, Arosa 1878 m).
 
 ## Metadaten
 
