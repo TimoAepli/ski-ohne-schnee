@@ -1,7 +1,7 @@
 # Technische Dokumentation
 
 Auswertungsprogramm «Ski ohne Schnee?»
-Stand: 13.12.2026 · Gilt für den Stand von `master`
+Stand: 15.12.2026 · Gilt für den Stand von `master`
 
 Diese Dokumentation beschreibt, wie das Programm aufgebaut ist und
 funktioniert. *Was* es berechnen muss (Kennzahlen, Rechenregeln,
@@ -257,9 +257,10 @@ Trennzeichen Strichpunkt, UTF-8. Felder gemäss
 
 `temperatur_station` (seit 13.12.2026, E8) ist das Kürzel der
 MeteoSchweiz-Station, deren Lufttemperatur für die Schneestation gilt:
-Elm (ELM, 958 m) für Elm, Braunwald und Flumserberg, Arosa (ARO, 1878 m)
+Elm (ELM, 958 m) für Braunwald und Flumserberg, Arosa (ARO, 1878 m)
 für Arosa, Disentis (DIS, 1197 m) für Sedrun, Segl-Maria (SIA, 1804 m) für
-Bernina Diavolezza. Die Temperaturstationen liegen teils deutlich tiefer
+Bernina Diavolezza. Für Davos Flüelastrasse und Weissfluhjoch ist das Feld
+noch leer (Meldung beim Einlesen). Die Temperaturstationen liegen teils deutlich tiefer
 als die Messfelder (Elm 958 m für Braunwald und Flumserberg auf 1310 m);
 vergleichbar ist deshalb vor allem der Verlauf, nicht der Absolutwert.
 
@@ -354,8 +355,8 @@ Alle Werte in [R/parameter.R](../R/parameter.R). Im Code steht
 | Station ohne Schneehöhe | Fehler | `ab_messbeginn` |
 | Ganz fehlender Kalendertag | als `NA` ergänzt | `ergaenze_fehlende_tage` |
 | Laufender Winter (Saisonfenster endet nach dem letzten Messwert, z. B. Elm bis 06.12.2026) | weggelassen und gemeldet; ein Winter lässt sich erst nach dem Saisonende auswerten | `winterkennzahlen` |
-| Station mit spätem Messbeginn (Elm ab 1989/90, Motta Naluns 1982/83, Corvatsch 1993/94, Plaun Laax 1999/2000) | Winter vor dem Messbeginn fehlen; die Station fehlt in der ersten Vergleichsperiode (T4, K5) und ihr Trend beginnt später | `anteile_perioden`, `trends_pro_gruppe` |
-| SLF: Sommer ohne Zeilen | als `NA` ergänzt (nie 0); betrifft das Saisonfenster nicht. Im Winter 2019/20 fehlen bei 3EL0, 5PL0 und 7DI0 die Tage 1. bis 15. April 2020 (je 15 Saisontage, Winter ungültig), bei 3EL0 zusätzlich 15 Tage im Winter 2025/26 | `ergaenze_fehlende_tage` |
+| Station mit spätem Messbeginn (nach dem Startwinter) | Winter vor dem Messbeginn fehlen; die Station fehlt in der ersten Vergleichsperiode (T4, K5) und ihr Trend beginnt später. Seit 15.12.2026 sind nur Stationen mit Reihen ab 1970/71 in `stationen.csv` (AE-11) | `anteile_perioden`, `trends_pro_gruppe` |
+| SLF: Sommer ohne Zeilen | als `NA` ergänzt (nie 0); betrifft das Saisonfenster nicht. Im Winter 2019/20 fehlen bei 7DI0 die Tage 1. bis 15. April 2020 (15 Saisontage, Winter ungültig) | `ergaenze_fehlende_tage` |
 | SLF: keine oder mehrere Dateien pro Station, fremdes Kürzel, Datum nicht lesbar | Fehler | `lies_station_slf`, `lies_slf_datei` |
 | Ungültiger Winter (unter `min_vollstaendigkeit` Messwerte) | K4: schneesicher, wenn die gezählten Schneetage `min_schneetage` erreichen, sonst weggelassen; Trend: geht mit den gezählten Schneetagen ein (E5, Entscheid 08.12.2026) | `hundert_tage_regel`, `trends_pro_gruppe` |
 | Ganz fehlender Winter | K4: nie schneesicher; Trend: kein Trend, Hinweis | `hundert_tage_regel`, `trends_pro_gruppe` |
@@ -553,6 +554,8 @@ dafür ein Argument `wert` (Standard `hs_cm`) und gelten für beide Grössen.
 Elm wird nur einmal gelesen. Wintermittel und Trend folgen, wenn das Team
 die Regeln dafür festgelegt hat.
 
+**AE-11 Nur Stationen mit Reihen ab 1970/71.** *Kontext:* Elm (ab 1989/90), Motta Naluns (1982/83), Corvatsch (1993/94) und Plaun Laax (1999/2000) fehlten in der ersten Vergleichsperiode, ihre Trends waren kürzer und nicht mit den übrigen vergleichbar. *Entscheid (15.12.2026, Team):* Ausgewertet werden nur Stationen mit Schneehöhen ab dem Startwinter 1970/71; die vier Stationen sind aus `stationen.csv` entfernt, ihre Rohdateien bleiben unverändert liegen. Eine Auswertung der SLF-Gesamtdatei (Stand 09.12.2026) zeigte weitere Stationen mit Skigebiet und vollständigen Reihen (z. B. Unterwasser Iltios, Klosters, St. Moritz, Ftan, Berninapass). *Folgen:* sieben Stationen, alle mit 56 Wintern; keine Stationen mehr über 2600 m und keine in Laax, Corvatsch und Scuol.
+
 ## 12 Betrieb und Wartung
 
 | Aufgabe | Vorgehen |
@@ -576,12 +579,11 @@ Datei und, falls betroffen, im [README](../README.md) nachgeführt.
 | K5 1971–1980: «Spanne nicht eindeutig» (Sedrun 1413 m nicht schneesicher, Flumserberg 1310 m schneesicher), Gerade bei 1243 m unter allen Stationen; Darstellung im Bericht klären | FA-12 |
 | Skigebiet für 3FB0, 5SE0, 7DI0 festlegen und Höhen nachtragen; `bergbahn` und `distanz_km` in `stationen.csv` füllen (Schlüssel zu `wirtschaft.csv`, Messpunkt für die Distanz festlegen) | T1, FA-23 |
 | Temperatur (E8): Einlesen und Prüfen erledigt (13.12.2026). Offen: Wintermittel, Trend und Grafik. Vorher entscheidet das Team: Zeitraum des Wintermittels (Saisonfenster 1.12. bis 15.4. oder meteorologischer Winter Dezember bis Februar) und Mindestvollständigkeit eines Winters | E8, H2 |
-| Temperatur: Die Stationen liegen teils tiefer als die Messfelder (Elm 958 m für Braunwald und Flumserberg 1310 m und Elm 1690 m); in der Methodenkritik offenlegen | E8 |
-| Späte Reihen: Elm (ab 1989/90, 37 Winter), Motta Naluns (ab 1982/83, 44), Corvatsch (ab 1993/94, 33), Plaun Laax (ab 1999/2000, 27) fehlen in der ersten Vergleichsperiode 1971–1980; ihre Trends sind kürzer und nicht direkt mit den 56-Winter-Reihen vergleichbar. Darstellung im Bericht klären | FA-11, K7 |
-| Trend genau 0 bei Weissfluhjoch, Corvatsch und Motta Naluns: dort liegt fast jeden Winter an allen 136 Tagen Schnee (viele gleiche Werte, Median der Steigungen 0). Kein Rechenfehler | K7 |
-| 1. bis 15. April 2020 fehlt bei Elm, Plaun Laax und Bernina Diavolezza (wohl Messunterbruch im Frühling 2020); beim SLF nachfragen | K2 |
-| G3 mit 11 Linien schwer lesbar, in G4 überlappen einzelne Beschriftungen; allenfalls G3 als kleine Einzelgrafiken pro Station | G3, G4 |
-| Gebiet, Tal- und Berghöhe für die neuen Stationen (Davos Klosters, Laax, Corvatsch, Scuol) nachtragen | T1 |
+| Temperatur: Die Stationen liegen teils tiefer als die Messfelder (Elm 958 m für Braunwald und Flumserberg auf 1310 m); in der Methodenkritik offenlegen | E8 |
+| Trend genau 0 bei Weissfluhjoch: dort liegt fast jeden Winter an allen 136 Tagen Schnee (viele gleiche Werte, Median der Steigungen 0). Kein Rechenfehler | K7 |
+| 1. bis 15. April 2020 fehlt bei Bernina Diavolezza (wohl Messunterbruch im Frühling 2020); beim SLF nachfragen | K2 |
+| G3 mit 7 Linien schwer lesbar, in G4 überlappen einzelne Beschriftungen; allenfalls G3 als kleine Einzelgrafiken pro Station | G3, G4 |
+| Tal- und Berghöhe für Davos Klosters nachtragen; Temperaturstation für Davos Flüelastrasse und Weissfluhjoch festlegen (Spalte `temperatur_station` leer) | T1, E8 |
 | Sensitivität: Die Varianten der Vollständigkeit (80 %, 95 %) ändern die Kernresultate nicht, weil ungültige Winter seit E5 mit den gezählten Schneetagen zählen; nur die Zahl gültiger Winter ändert. Der Startwinter verändert dagegen Trends (z. B. Braunwald signifikant ab 1972) und die erste Periode. Im Bericht einordnen | T5, FA-19 |
 | K5 bei Startwinter 1972 und 1976: Gerade ergibt eine negative Grenzhöhe (fast alle Stationen schneesicher, flache Gerade); bei 1972 keine Spanne (alle schneesicher). Nur Hinweis, nicht korrigiert | T5, FA-12 |
 | Saisonränder April und Weihnachten: Sen-Steigung bei fast allen Stationen genau 0, obwohl der Mann-Kendall-Test signifikant ist. Ursache: viele gleiche Werte (Anteil oft 0 oder 1), der Median der Steigungen ist dann 0. Kein Rechenfehler; Darstellung in G5 und im Bericht klären | K6, K7 |

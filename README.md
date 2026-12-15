@@ -60,14 +60,13 @@ mindestens 7 von 10 aufeinanderfolgenden Wintern schneesicher sind.
 | AP7–AP8 | Temperatur (E8), Wirtschaftsdaten, Grafiken G7 bis G10 | Temperatur: Einlesen und Prüfen erledigt (Elm, Arosa, Disentis, Segl-Maria), Wintermittel und Trend offen; Wirtschaftsdaten und G7 bis G10 offen |
 | Webseite | Statische Quarto-Seite mit Stationen, Kennzahlen (G1 bis G6, K5, Trends) und interaktiver Grafik | online |
 
-Ausgewertete Stationen (nur SLF, Entscheid vom 08.12.2026), elf Messfelder:
-Braunwald (1310 m), Flumserberg (1310 m), Sedrun (1413 m), Davos
-Flüelastrasse (1560 m), Plaun Laax (1630 m), Elm (1690 m), Arosa (1845 m),
-Bernina Diavolezza (2090 m), Motta Naluns (2150 m), Weissfluhjoch (2536 m)
-und Corvatsch (2690 m). Reihen ab 1970/71 bei sieben Stationen; später
-beginnen Motta Naluns (1982/83), Elm (1989/90), Corvatsch (1993/94) und
-Plaun Laax (1999/2000). Hauptvariante: Winter ab
-1970/71, Saisonfenster 1. Dezember bis 15. April.
+Ausgewertete Stationen (nur SLF, Entscheid vom 08.12.2026), sieben
+Messfelder, alle mit Reihen ab 1970/71: Braunwald (1310 m), Flumserberg
+(1310 m), Sedrun (1413 m), Davos Flüelastrasse (1560 m), Arosa (1845 m),
+Bernina Diavolezza (2090 m) und Weissfluhjoch (2536 m). Elm, Plaun Laax,
+Corvatsch und Motta Naluns beginnen später und sind seit 15.12.2026 nicht
+mehr in der Auswertung (Entscheid des Teams; Rohdateien bleiben liegen).
+Hauptvariante: Winter ab 1970/71, Saisonfenster 1. Dezember bis 15. April.
 
 ## Schnellstart
 
@@ -133,7 +132,7 @@ ski-ohne-schnee/
 ## Daten und Quellen
 
 - **Schneehöhen SLF:** WSL-Institut für Schnee- und Lawinenforschung SLF,
-  Tageswerte von elf Messfeldern (eine CSV-Datei pro Station, Spalte `HS`).
+  Tageswerte von sieben Messfeldern (eine CSV-Datei pro Station, Spalte `HS`).
   Lizenz und verlangte Quellenangabe noch offen; vorläufig «Quelle: SLF».
   Dateien und Bezugsdaten: [daten/roh/QUELLEN.md](daten/roh/QUELLEN.md).
 - **MeteoSchweiz:** Die Schneehöhen der MeteoSchweiz (ogd-nime) liegen noch
