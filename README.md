@@ -57,7 +57,7 @@ mindestens 7 von 10 aufeinanderfolgenden Wintern schneesicher sind.
 | AP4 | Kennzahlen K1 bis K4, Höhenklassen | K1 bis K4 und Höhenklassen (FA-14) erledigt, TC-01 bis TC-10 bestehen; ungültige Winter nach Entscheid E5 des Teams; Weihnachtsfenster 20.12. bis 6.1. (E6) |
 | AP5 | Trendtest (FA-16), Grafiken G1 bis G6 | Trendtest mit TC-11, TC-12 erledigt; Schneesicherheitsgrenze K5 mit TC-13 erledigt; Grundgerüst G1 bis G6 mit Export erledigt, in `run_all.R`, Shiny-App und Webseite eingebunden |
 | AP6 | Sensitivität T5 (FA-19) | erledigt: Startwinter 1972 und 1976, Vollständigkeit 80 % und 95 %; Saisonende immer 15. April |
-| AP7–AP8 | Temperatur (E8), Wirtschaftsdaten, Grafiken G7 bis G10 | offen |
+| AP7–AP8 | Temperatur (E8), Wirtschaftsdaten, Grafiken G7 bis G10 | Temperatur: Einlesen und Prüfen erledigt (Elm, Arosa, Disentis, Segl-Maria), Wintermittel und Trend offen; Wirtschaftsdaten und G7 bis G10 offen |
 | Webseite | Statische Quarto-Seite mit Stationen, Kennzahlen (G1 bis G6, K5, Trends) und interaktiver Grafik | online |
 
 Ausgewertete Stationen (nur SLF, Entscheid vom 08.12.2026), elf Messfelder:
@@ -119,7 +119,8 @@ ski-ohne-schnee/
 ├── daten/
 │   ├── roh/             Originaldateien, werden nie verändert
 │   ├── manuell/         stationen.csv (von uns gepflegt)
-│   └── aufbereitet/     Tageswerte, Winterkennzahlen (erzeugt, nicht im Repo)
+│   └── aufbereitet/     Tageswerte, Winterkennzahlen, Temperatur (erzeugt,
+│                        nicht im Repo)
 ├── tests/               testthat-Tests (TC-01 bis TC-15)
 ├── ausgabe/             Grafiken und Tabellen (erzeugt, nicht im Repo)
 ├── webseite/            Quarto-Webseite (Quellen; gebaut nach _site/)
@@ -137,9 +138,12 @@ ski-ohne-schnee/
   Dateien und Bezugsdaten: [daten/roh/QUELLEN.md](daten/roh/QUELLEN.md).
 - **MeteoSchweiz:** Die Schneehöhen der MeteoSchweiz (ogd-nime) liegen noch
   in `daten/roh/meteoschweiz/`, werden aber nicht mehr ausgewertet.
-  Geplant: Lufttemperatur aus dem Messnetz SwissMetNet (Lizenz
+- **Lufttemperatur MeteoSchweiz (E8):** Tagesmittel `tre200d0` aus dem
+  Messnetz SwissMetNet der Stationen Elm, Arosa, Disentis und Segl-Maria
+  (Dateien `ogd-smn_*`); welche Station zu welchem Messfeld gehört, steht
+  in der Spalte `temperatur_station` von `stationen.csv`. Lizenz
   [CC BY 4.0](https://opendatadocs.meteoswiss.ch/general/terms-of-use),
-  «Quelle: MeteoSchweiz»).
+  «Quelle: MeteoSchweiz».
 - **Stationsliste:** von uns gepflegt, mit Begründung der Wahl pro Station.
 - Geplant: Kennzahlen aus Geschäftsberichten der Bergbahnen.
 

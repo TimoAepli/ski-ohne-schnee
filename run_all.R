@@ -2,7 +2,8 @@
 # Startet die ganze Kette. Aufruf aus dem Projektordner: Rscript run_all.R
 # Stationen laden, Tageswerte einlesen, prüfen, Übersicht und
 # Kontrollgrafiken schreiben, dann Kennzahlen K1 bis K7 rechnen und die
-# Tabellen T2 bis T4 sowie die Grafiken G1 bis G6 speichern.
+# Tabellen T2 bis T4 sowie die Grafiken G1 bis G6 speichern. Zum Schluss
+# die Lufttemperatur (E8) einlesen und prüfen.
 
 if (!file.exists("R/parameter.R")) {
   stop("run_all.R muss aus dem Projektordner gestartet werden.", call. = FALSE)
@@ -86,4 +87,21 @@ write_csv(sens$stationen, "ausgabe/tabellen/sensitivitaet.csv", na = "")
 write_csv(sens$grenze, "ausgabe/tabellen/sensitivitaet_grenze.csv", na = "")
 message("Sensitivität: ", length(unique(sens$stationen$variante)),
         " Varianten gerechnet")
+
+# 8. Lufttemperatur (Entscheid E8): Tagesmittel der MeteoSchweiz-Stationen
+#    aus der Spalte temperatur_station einlesen, prüfen und Lücken zählen.
+#    Auffälligkeiten werden gemeldet, nicht korrigiert.
+temperatur <- lies_alle_temperaturen(stationen, "daten/roh", parameter)
+write_csv(temperatur, "daten/aufbereitet/temperatur.csv", na = "")
+message("Temperatur geschrieben: ", nrow(temperatur), " Zeilen")
+auffaellig_temp <- pruefe_temperatur(temperatur, parameter$pruef_temp_min_c,
+                                     parameter$pruef_temp_max_c,
+                                     parameter$pruef_temp_sprung_c)
+write_csv(auffaellig_temp, "ausgabe/tabellen/auffaelligkeiten_temperatur.csv",
+          na = "")
+message("Auffälligkeiten Temperatur: ", nrow(auffaellig_temp))
+uebersicht_temp <- temperatur_uebersicht(temperatur,
+                                         parameter$uebersicht_monate)
+write_csv(uebersicht_temp, "ausgabe/tabellen/datenuebersicht_temperatur.csv",
+          na = "")
 message("Fertig.")

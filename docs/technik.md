@@ -1,7 +1,7 @@
 # Technische Dokumentation
 
 Auswertungsprogramm «Ski ohne Schnee?»
-Stand: 09.12.2026 · Gilt für den Stand von `master`
+Stand: 13.12.2026 · Gilt für den Stand von `master`
 
 Diese Dokumentation beschreibt, wie das Programm aufgebaut ist und
 funktioniert. *Was* es berechnen muss (Kennzahlen, Rechenregeln,
@@ -114,14 +114,16 @@ Ausgabe. Diese Tabelle gibt den Überblick.
 |---|---|
 | `pruefe_spalten(tabelle, spalten, herkunft)` | bricht mit klarer Meldung ab, wenn eine Spalte fehlt (TC-14) |
 | `lies_stationen(pfad)` | liest `stationen.csv` und prüft die Felder |
-| `lies_meteoschweiz_datei(pfad, spalte_hs)` | liest eine Rohdatei ins Tagesformat |
-| `entferne_doppelte_tage(tage)` | behält doppelte Tage einmal; warnt bei verschiedenen Werten |
-| `ab_messbeginn(tage)` | lässt Tage vor dem ersten Schneehöhen-Wert weg und meldet ihre Zahl |
-| `ergaenze_fehlende_tage(tage)` | ergänzt ganz fehlende Kalendertage als `NA` |
+| `lies_meteoschweiz_datei(pfad, spalte, wert, bezeichnung)` | liest eine Rohdatei; Spalte `spalte` der Datei wird zur Spalte `wert` (Standard `hs_cm`, für die Temperatur `t_mittel_c`) |
+| `entferne_doppelte_tage(tage, wert)` | behält doppelte Tage einmal; warnt bei verschiedenen Werten |
+| `ab_messbeginn(tage, wert, bezeichnung)` | lässt Tage vor dem ersten Messwert weg und meldet ihre Zahl |
+| `ergaenze_fehlende_tage(tage, wert)` | ergänzt ganz fehlende Kalendertage als `NA` |
 | `lies_station_meteoschweiz(station_id, ordner, parameter)` | liest und vereinheitlicht alle Dateien einer Station |
 | `lies_slf_datei(pfad, parameter)` | liest eine SLF-Tagesdatei ins Tagesformat |
 | `lies_station_slf(station_id, ordner, parameter)` | sucht die Datei einer SLF-Station, liest und vereinheitlicht sie |
 | `lies_alle_stationen(stationen, ordner_roh, parameter)` | liest alle Stationen der Stationsliste; wählt pro Station nach `quelle` die Einlesefunktion, Unterordner aus `parameter$ordner_quelle` |
+| `lies_temperatur_station(kuerzel, ordner, parameter)` | Lufttemperatur (Tagesmittel `tre200d0`) einer MeteoSchweiz-Station aus beiden Dateien, lückenlos ab dem ersten Messwert (E8) |
+| `lies_alle_temperaturen(stationen, ordner_roh, parameter)` | liest jede Station aus der Spalte `temperatur_station` einmal; meldet Schneestationen ohne Temperaturstation |
 
 ### R/pruefen.R
 
@@ -129,6 +131,8 @@ Ausgabe. Diese Tabelle gibt den Überblick.
 |---|---|
 | `pruefe_tageswerte(tage, obergrenze_cm, sprung_cm)` | meldet negative Werte, Werte über der Obergrenze, Tagessprünge und doppelte Tage |
 | `datenuebersicht(tage, monate)` | zählt pro Station und Kalenderjahr Tage mit und ohne Messwert (Dezember bis April) |
+| `pruefe_temperatur(temperatur, min_c, max_c, sprung_c)` | meldet Tagesmittel unter der Unter- oder über der Obergrenze, Tagessprünge und doppelte Tage (E8) |
+| `temperatur_uebersicht(temperatur, monate)` | zählt pro Temperaturstation und Kalenderjahr Tage mit und ohne Temperatur |
 
 ### R/grafiken.R
 
@@ -212,7 +216,7 @@ Benannte Liste `parameter` mit allen Einstellungen (siehe Kapitel 6).
 
 | Datei | Zweck |
 |---|---|
-| `run_all.R` | ganze Auswertung: einlesen, prüfen, Übersicht und Kontrollgrafiken, Kennzahlen, Trends, Tabellen und Grafiken G1 bis G6 schreiben, Sensitivität T5 |
+| `run_all.R` | ganze Auswertung: einlesen, prüfen, Übersicht und Kontrollgrafiken, Kennzahlen, Trends, Tabellen und Grafiken G1 bis G6 schreiben, Sensitivität T5, Temperatur einlesen und prüfen |
 | `app.R` | lokale Shiny-App: Station und Zeitraum wählen, Grafik, Lücken, Auffälligkeiten; Registerkarten «Schneetage» (G1, G2), «100-Tage-Regel» (G3, G4, K5, T4) und «Trends und Saisonränder» (G6, T3, G5); rechnet beim Start mit `berechne_resultate()` |
 
 ## 5 Datenmodell
@@ -229,13 +233,35 @@ Station und Zeile, lückenlos ab Messbeginn.
 | `hs_cm` | Zahl | Schneehöhe in cm; fehlend = `NA` |
 | `quelle` | Text | `"MeteoSchweiz"` oder `"SLF"` |
 
+### Temperaturformat (Entscheid E8)
+
+Ergebnis von `lies_alle_temperaturen()`, gespeichert in
+`daten/aufbereitet/temperatur.csv`. Ein Tag pro Temperaturstation und
+Zeile, lückenlos ab dem ersten Messwert. Eine eigene Tabelle, weil eine
+Temperaturstation für mehrere Schneestationen gilt.
+
+| Spalte | Typ | Bedeutung |
+|---|---|---|
+| `temperatur_station` | Text | MeteoSchweiz-Kürzel (z. B. `ELM`); Verbindung über die Spalte `temperatur_station` in `stationen.csv` |
+| `datum` | Date | Kalendertag |
+| `t_mittel_c` | Zahl | Tagesmittel der Lufttemperatur 2 m über Boden in °C; fehlend = `NA` |
+| `quelle` | Text | `"MeteoSchweiz"` |
+
 ### Stationsliste `daten/manuell/stationen.csv`
 
 Trennzeichen Strichpunkt, UTF-8. Felder gemäss
 [anforderungen.md](anforderungen.md), Tabelle 1: `gebiet`, `bergbahn`,
 `region`, `station_id`, `station_name`, `quelle`, `hoehe_station_m`,
-`hoehe_tal_m`, `hoehe_berg_m`, `distanz_km`, `bemerkung`.
-Nicht belegte Felder bleiben leer.
+`hoehe_tal_m`, `hoehe_berg_m`, `distanz_km`, `temperatur_station`,
+`bemerkung`. Nicht belegte Felder bleiben leer.
+
+`temperatur_station` (seit 13.12.2026, E8) ist das Kürzel der
+MeteoSchweiz-Station, deren Lufttemperatur für die Schneestation gilt:
+Elm (ELM, 958 m) für Elm, Braunwald und Flumserberg, Arosa (ARO, 1878 m)
+für Arosa, Disentis (DIS, 1197 m) für Sedrun, Segl-Maria (SIA, 1804 m) für
+Bernina Diavolezza. Die Temperaturstationen liegen teils deutlich tiefer
+als die Messfelder (Elm 958 m für Braunwald und Flumserberg auf 1310 m);
+vergleichbar ist deshalb vor allem der Verlauf, nicht der Absolutwert.
 
 Herkunft der Höhen:
 - `hoehe_station_m`: bei MeteoSchweiz Spalte `station_height_masl` in
@@ -257,6 +283,17 @@ Herkunft der Höhen:
 - Schneehöhe: Parameter `hto000d0` («Schneehöhe; Morgenmessung von 6 UTC»,
   cm) gemäss `daten/roh/meteoschweiz/meta/ogd-nime_meta_parameters.csv`
 - Herkunft und Bezugsdatum: [daten/roh/QUELLEN.md](../daten/roh/QUELLEN.md)
+
+### Rohdaten Temperatur (MeteoSchweiz, SwissMetNet)
+
+- Dateiname: `ogd-smn_<kürzel>_d_<teil>.csv`, Teile wie oben, im selben
+  Ordner `daten/roh/meteoschweiz/`
+- Gleiches Format wie die Schneehöhen-Dateien (Strichpunkt,
+  `station_abbr`, `reference_timestamp`); 41 Spalten, eingelesen wird nur
+  `tre200d0` («Lufttemperatur 2 m über Boden; Tagesmittel», °C) gemäss
+  `daten/roh/meteoschweiz/meta/ogd-smn_meta_parameters.csv`
+- Stationen ELM, ARO, DIS, SIA; Messbeginn laut Dateninventar 1878, 1931,
+  1959 und 1863; seit 1970 keine Lücke (Lauf vom 13.12.2026)
 
 ### Rohdaten SLF
 
@@ -294,11 +331,15 @@ Alle Werte in [R/parameter.R](../R/parameter.R). Im Code steht
 | `weihnacht_name`, `weihnacht_beginn_monat`, `weihnacht_beginn_tag`, `weihnacht_ende_monat`, `weihnacht_ende_tag` | "Weihnachten", 12, 20, 1, 6 | Weihnachtstage = Weihnachtsferien Ostschweiz und Graubünden, festes Fenster 20.12. bis 6.1. (E6) |
 | `ms_spalte_schneehoehe` | `hto000d0` | Spalte der Schneehöhe in den MeteoSchweiz-Dateien |
 | `ms_dateimuster`, `ms_teile` | | Dateinamen der Rohdaten MeteoSchweiz |
+| `ms_spalte_temperatur` | `tre200d0` | Spalte des Tagesmittels der Lufttemperatur (E8) |
+| `ms_temperatur_dateimuster` | `ogd-smn_%s_d_%s.csv` | Dateinamen der Temperaturdateien (Messnetz SwissMetNet) |
 | `ordner_quelle` | `MeteoSchweiz = "meteoschweiz"`, `SLF = "slf"` | Unterordner von `daten/roh/` pro Quelle |
 | `slf_spalte_station`, `slf_spalte_datum`, `slf_spalte_schneehoehe` | `station_code`, `measure_date`, `HS` | Spalten der SLF-Dateien |
 | `slf_dateimuster` | `^%s_.*\\.csv$` | Dateiname einer SLF-Station (`%s` = Kürzel) |
 | `pruef_obergrenze_cm` | 500 | höhere Werte werden gemeldet |
 | `pruef_sprung_cm` | 100 | grössere Tagessprünge werden gemeldet |
+| `pruef_temp_min_c`, `pruef_temp_max_c` | −40, 35 | Tagesmittel der Temperatur ausserhalb werden gemeldet (unsere Startwerte) |
+| `pruef_temp_sprung_c` | 15 | grössere Temperatursprünge zum Vortag werden gemeldet |
 | `uebersicht_monate` | 12, 1–4 | Monate der Datenübersicht |
 
 ## 7 Datenqualität
@@ -319,6 +360,10 @@ Alle Werte in [R/parameter.R](../R/parameter.R). Im Code steht
 | Ungültiger Winter (unter `min_vollstaendigkeit` Messwerte) | K4: schneesicher, wenn die gezählten Schneetage `min_schneetage` erreichen, sonst weggelassen; Trend: geht mit den gezählten Schneetagen ein (E5, Entscheid 08.12.2026) | `hundert_tage_regel`, `trends_pro_gruppe` |
 | Ganz fehlender Winter | K4: nie schneesicher; Trend: kein Trend, Hinweis | `hundert_tage_regel`, `trends_pro_gruppe` |
 | Negativ, zu hoch, grosser Sprung, doppelter Tag | gemeldet in `auffaelligkeiten.csv`, nicht korrigiert | `pruefe_tageswerte` |
+| Temperatur: leerer Wert, Text statt Zahl, fehlende Spalte oder Datei, fremde Station | wie bei der Schneehöhe: `NA` bzw. Fehler | `lies_temperatur_station` |
+| Temperatur: Tage vor dem Messbeginn (Arosa: Datei ab 1900, Temperatur ab 1931) | weggelassen und gemeldet | `ab_messbeginn` |
+| Temperatur: unter −40 °C, über 35 °C, Sprung über 15 °C, doppelter Tag | gemeldet in `auffaelligkeiten_temperatur.csv`, nicht korrigiert. Lauf vom 13.12.2026: 9 Tagessprünge, davon 8 vor 1970 und einer bei Arosa am 27.08.2011 (18,5 → 3,1 °C) | `pruefe_temperatur` |
+| Schneestation ohne `temperatur_station` | gemeldet, keine Temperatur | `lies_alle_temperaturen` |
 
 Bekannte Besonderheiten der Daten stehen im Feld `bemerkung` der
 Stationsliste (z. B. Wechsel des Dateneigners bei Arosa ab 16.12.2015).
@@ -343,6 +388,9 @@ neu erzeugen):
 | `ausgabe/tabellen/sensitivitaet.csv` | T5: Kernresultate pro Variante und Station |
 | `ausgabe/tabellen/sensitivitaet_grenze.csv` | T5: Schneesicherheitsgrenze K5 pro Variante und Periode |
 | `ausgabe/grafiken/g1_schneetage_<id>.png/.pdf`, `g2` bis `g6` | Grafiken G1 bis G6 (PNG und PDF) |
+| `daten/aufbereitet/temperatur.csv` | Tagesmittel der Temperatur pro Temperaturstation (E8) |
+| `ausgabe/tabellen/auffaelligkeiten_temperatur.csv` | Meldungen der Temperaturprüfung |
+| `ausgabe/tabellen/datenuebersicht_temperatur.csv` | Tage mit und ohne Temperatur pro Station und Jahr (Dezember bis April) |
 
 Die Grafiken G1 bis G6 schreibt `speichere_grafik()` als PNG und PDF.
 
@@ -400,8 +448,8 @@ erzeugt kleine künstliche Testdaten.
 
 | Datei | Inhalt | Stand |
 |---|---|---|
-| `test-einlesen.R` | TC-14 (fehlende Spalte, Datei, Quelle), `NA` statt 0, Überschneidung, doppelte Tage, Ergänzen fehlender Tage, Messbeginn, Text statt Zahl; SLF: Tagesformat, Sommer als `NA`, TC-14 (Spalte, Datei, fremde Station, Datum) | 14 von 14 bestehen |
-| `test-pruefen.R` | Meldungen der Plausibilitätsprüfung, Datenübersicht | 6 von 6 bestehen |
+| `test-einlesen.R` | TC-14 (fehlende Spalte, Datei, Quelle), `NA` statt 0, Überschneidung, doppelte Tage, Ergänzen fehlender Tage, Messbeginn, Text statt Zahl; SLF: Tagesformat, Sommer als `NA`, TC-14 (Spalte, Datei, fremde Station, Datum); Temperatur: `NA` statt 0, TC-14 (Spalte `tre200d0`, Datei, Text statt Zahl, Spalte `temperatur_station`), Temperaturstation nur einmal gelesen | 19 von 19 bestehen (13.12.2026) |
+| `test-pruefen.R` | Meldungen der Plausibilitätsprüfung, Datenübersicht; Temperatur: Grenzen, Sprünge, Lücke, Übersicht | 9 von 9 bestehen (13.12.2026) |
 | `test-kennzahlen.R` | TC-01 bis TC-10 für K1 bis K4; K4 mit ungültigen und fehlenden Wintern (E5); Fehleingaben K1 bis K4; Höhenklassen (FA-14); TC-13 und Randfälle für K5 | alle 21 Tests bestehen (64 Prüfungen) |
 | `test-statistik.R` | TC-11, TC-12 (Trendtest), Fehlerfälle | alle bestehen (mit Paket `trend`, 30.11.2026); ohne `trend` werden TC-11 und TC-12 übersprungen |
 | `test-auswertung.R` | Teilfenster (Dezember, Weihnachten über den Jahreswechsel, April), Winterkennzahlen, Vergleichsperioden, Trends pro Gruppe (ungültiger Winter zählt, fehlender gibt Hinweis), `berechne_resultate` und alle Grafiken mit Testdaten, Anzeigetabellen, Sensitivität (Varianten, verschobene erste Periode), laufender Winter weggelassen | 8 von 8 bestehen (58 Prüfungen) |
@@ -492,6 +540,19 @@ kam am 08.12.2026 als SLF-Messfeld 3EL0 auf 1690 m dazu, ab 1989/90);
 K5 1971–1980 liegt mit der Gerade bei 1243 m unter allen Stationen
 (Hinweis in der Tabelle). Bernina Diavolezza hat jetzt einen Trend.
 
+**AE-10 Temperatur in eigener Tabelle, Einlesen gemeinsam.** *Kontext:*
+E8 verlangt die Lufttemperatur; die SLF-Dateien enthalten keine. Eine
+MeteoSchweiz-Station gilt teils für mehrere Schneestationen. *Entscheid
+(13.12.2026):* Tagesmittel `tre200d0` aus dem Messnetz SwissMetNet; Zuordnung
+über die neue Spalte `temperatur_station` in `stationen.csv`; eigene Tabelle
+`temperatur.csv` statt einer zusätzlichen Spalte im Tagesformat. Die
+Hilfsfunktionen des Einlesens (`lies_meteoschweiz_datei`,
+`entferne_doppelte_tage`, `ab_messbeginn`, `ergaenze_fehlende_tage`) haben
+dafür ein Argument `wert` (Standard `hs_cm`) und gelten für beide Grössen.
+*Folgen:* gleiche Regeln für Lücken und Fehler wie bei der Schneehöhe;
+Elm wird nur einmal gelesen. Wintermittel und Trend folgen, wenn das Team
+die Regeln dafür festgelegt hat.
+
 ## 12 Betrieb und Wartung
 
 | Aufgabe | Vorgehen |
@@ -514,7 +575,8 @@ Datei und, falls betroffen, im [README](../README.md) nachgeführt.
 | SLF-Daten: Lizenz, verlangte Quellenangabe, Bezugsadresse und Stationsmetadaten (Koordinaten) nachtragen; Einlesefunktion erledigt | E2, FA-02 |
 | K5 1971–1980: «Spanne nicht eindeutig» (Sedrun 1413 m nicht schneesicher, Flumserberg 1310 m schneesicher), Gerade bei 1243 m unter allen Stationen; Darstellung im Bericht klären | FA-12 |
 | Skigebiet für 3FB0, 5SE0, 7DI0 festlegen und Höhen nachtragen; `bergbahn` und `distanz_km` in `stationen.csv` füllen (Schlüssel zu `wirtschaft.csv`, Messpunkt für die Distanz festlegen) | T1, FA-23 |
-| Temperatur (E8): Tagesmittel `tre200d0` der MeteoSchweiz-Stationen Elm (für Braunwald und Flumserberg), Arosa, Disentis (Sedrun), Segl-Maria (Bernina Diavolezza) einlesen, Wintermittel, Trend und Grafik | E8, H2 |
+| Temperatur (E8): Einlesen und Prüfen erledigt (13.12.2026). Offen: Wintermittel, Trend und Grafik. Vorher entscheidet das Team: Zeitraum des Wintermittels (Saisonfenster 1.12. bis 15.4. oder meteorologischer Winter Dezember bis Februar) und Mindestvollständigkeit eines Winters | E8, H2 |
+| Temperatur: Die Stationen liegen teils tiefer als die Messfelder (Elm 958 m für Braunwald und Flumserberg 1310 m und Elm 1690 m); in der Methodenkritik offenlegen | E8 |
 | Späte Reihen: Elm (ab 1989/90, 37 Winter), Motta Naluns (ab 1982/83, 44), Corvatsch (ab 1993/94, 33), Plaun Laax (ab 1999/2000, 27) fehlen in der ersten Vergleichsperiode 1971–1980; ihre Trends sind kürzer und nicht direkt mit den 56-Winter-Reihen vergleichbar. Darstellung im Bericht klären | FA-11, K7 |
 | Trend genau 0 bei Weissfluhjoch, Corvatsch und Motta Naluns: dort liegt fast jeden Winter an allen 136 Tagen Schnee (viele gleiche Werte, Median der Steigungen 0). Kein Rechenfehler | K7 |
 | 1. bis 15. April 2020 fehlt bei Elm, Plaun Laax und Bernina Diavolezza (wohl Messunterbruch im Frühling 2020); beim SLF nachfragen | K2 |

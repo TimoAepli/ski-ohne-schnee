@@ -66,3 +66,70 @@ datenuebersicht <- function(tage, monate) {
               tage_ohne_messwert = sum(is.na(hs_cm)),
               .groups = "drop")
 }
+
+# Zweck:   Sucht auffällige Tagesmittel der Temperatur: Werte unter der
+#          Unter- oder über der Obergrenze, grosse Sprünge von einem Tag zum
+#          nächsten und Tage, die mehrfach vorkommen. Nur melden, nie
+#          korrigieren.
+# Eingabe: temperatur (aus lies_alle_temperaturen), min_c, max_c, sprung_c
+#          (aus parameter.R)
+# Ausgabe: Tabelle temperatur_station, datum, t_mittel_c, pruefung, detail;
+#          ohne Auffälligkeit 0 Zeilen
+pruefe_temperatur <- function(temperatur, min_c, max_c, sprung_c) {
+  fehlend <- setdiff(c("temperatur_station", "datum", "t_mittel_c"),
+                     names(temperatur))
+  if (length(fehlend) > 0) {
+    stop("Spalte fehlt in den Temperaturwerten: ",
+         paste(fehlend, collapse = ", "), call. = FALSE)
+  }
+
+  zu_tief <- temperatur |>
+    filter(!is.na(t_mittel_c), t_mittel_c < min_c) |>
+    mutate(pruefung = "unter Untergrenze",
+           detail = paste0("weniger als ", min_c, " °C"))
+
+  zu_hoch <- temperatur |>
+    filter(!is.na(t_mittel_c), t_mittel_c > max_c) |>
+    mutate(pruefung = "über Obergrenze",
+           detail = paste0("mehr als ", max_c, " °C"))
+
+  # Sprung: Vergleich mit dem Vortag, nur wenn beide Tage einen Messwert haben
+  sprung <- temperatur |>
+    arrange(temperatur_station, datum) |>
+    group_by(temperatur_station) |>
+    mutate(vortag_c = lag(t_mittel_c),
+           abstand_tage = as.numeric(datum - lag(datum))) |>
+    ungroup() |>
+    filter(abstand_tage == 1, !is.na(t_mittel_c), !is.na(vortag_c),
+           abs(t_mittel_c - vortag_c) > sprung_c) |>
+    mutate(pruefung = "Tagessprung",
+           detail = paste0("Vortag ", vortag_c, " °C, Änderung ",
+                           round(t_mittel_c - vortag_c, 1), " °C"))
+
+  doppelt <- temperatur |>
+    group_by(temperatur_station, datum) |>
+    filter(n() > 1) |>
+    ungroup() |>
+    mutate(pruefung = "doppelter Tag", detail = "Tag kommt mehrfach vor")
+
+  bind_rows(zu_tief, zu_hoch, sprung, doppelt) |>
+    select(temperatur_station, datum, t_mittel_c, pruefung, detail) |>
+    arrange(temperatur_station, datum, pruefung)
+}
+
+# Zweck:   Zählt pro Temperaturstation und Kalenderjahr die Tage mit und ohne
+#          Temperatur in den gewählten Monaten. Zeigt Lücken, die das
+#          Dateninventar (nur Anfang und Ende) nicht zeigt.
+# Eingabe: temperatur (lückenlos, aus lies_alle_temperaturen), monate
+# Ausgabe: Tabelle temperatur_station, jahr, tage_mit_messwert,
+#          tage_ohne_messwert
+temperatur_uebersicht <- function(temperatur, monate) {
+  temperatur |>
+    mutate(jahr = as.integer(format(datum, "%Y")),
+           monat = as.integer(format(datum, "%m"))) |>
+    filter(monat %in% monate) |>
+    group_by(temperatur_station, jahr) |>
+    summarise(tage_mit_messwert = sum(!is.na(t_mittel_c)),
+              tage_ohne_messwert = sum(is.na(t_mittel_c)),
+              .groups = "drop")
+}

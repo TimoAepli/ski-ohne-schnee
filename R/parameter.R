@@ -69,6 +69,13 @@ parameter <- list(
   ms_dateimuster = "ogd-nime_%s_d_%s.csv",
   ms_teile       = c("historical", "recent"),
 
+  # --- Einlesen Temperatur (Entscheid E8, Messnetz SwissMetNet) ---
+  # Spalte gemäss ogd-smn_meta_parameters.csv:
+  # "Lufttemperatur 2 m über Boden; Tagesmittel", °C
+  ms_spalte_temperatur = "tre200d0",
+  # Dateiname pro Station: erstes %s = Kürzel klein, zweites %s = Teil
+  ms_temperatur_dateimuster = "ogd-smn_%s_d_%s.csv",
+
   # --- Einlesen SLF ---
   # Unterordner von daten/roh/ pro Quelle (Feld quelle in stationen.csv)
   ordner_quelle = c(MeteoSchweiz = "meteoschweiz", SLF = "slf"),
@@ -86,6 +93,11 @@ parameter <- list(
   pruef_obergrenze_cm = 500,
   # Änderungen von einem Tag zum nächsten über diesem Betrag (cm) werden gemeldet
   pruef_sprung_cm = 100,
+  # Tagesmittel der Temperatur unter bzw. über diesen Grenzen (°C) und
+  # Änderungen zum Vortag über diesem Betrag (°C) werden gemeldet
+  pruef_temp_min_c    = -40,
+  pruef_temp_max_c    = 35,
+  pruef_temp_sprung_c = 15,
 
   # --- Datenübersicht ---
   # Monate, für die Tage mit und ohne Messwert gezählt werden
