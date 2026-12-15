@@ -117,6 +117,11 @@ Stationsliste unten. Die Dateien 5DF0, 5WJ0, 5PL0, 7CO0 und 7MT0 hat uns
 das Team am 09.12.2026 übergeben (Originalname `<Kürzel>.csv`, nur
 umbenannt, Inhalt Byte für Byte gleich).
 
+Seit 15.12.2026 werden nur noch Stationen mit Reihen ab dem Winter 1970/71
+ausgewertet (Entscheid des Teams). Die Dateien von Elm, Plaun Laax,
+Corvatsch und Motta Naluns bleiben unverändert hier liegen, stehen aber
+nicht mehr in `daten/manuell/stationen.csv` und werden nicht gelesen.
+
 ### Stationsliste (Höhen)
 
 Die Höhen der SLF-Stationen in `daten/manuell/stationen.csv` stammen aus
